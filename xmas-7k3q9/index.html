@@ -322,7 +322,7 @@ body:has(#goal:not(.hidden)) #toast{top:150px}
     --H:calc(var(--W) / var(--ar));
     left:calc((100vw - var(--W)) / 2);
     top:calc(60px + (100dvh - 132px - var(--H)) * var(--pany,.5));
-    transition:top .35s cubic-bezier(.2,.7,.2,1);
+    transition:top .6s ease-out;
     border-radius:16px; box-shadow:0 30px 90px rgba(0,0,0,.7)
   }
   #look-hint{position:fixed;right:22px;top:50%;transform:translateY(-50%);z-index:59;display:flex;flex-direction:column;align-items:center;gap:6px;color:rgba(255,255,255,.7);font:600 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;pointer-events:none;transition:opacity .6s}
@@ -950,9 +950,9 @@ const activeCam=()=>{const sc=$(".scene.on[data-room]");return sc&&sc.querySelec
 const REDUCED=matchMedia("(prefers-reduced-motion: reduce)").matches;
 // 2) look around: mouse on computer, tilt on phone
 let look={x:0,y:0},zoomed=false;
-function applyLook(){const c=activeCam();if(!c||zoomed)return;c.style.setProperty("--px",(-look.x*14)+"px");c.style.setProperty("--py",(-look.y*10)+"px")}
+function applyLook(){const c=activeCam();if(!c||zoomed)return;c.style.setProperty("--px",(-look.x*5)+"px");c.style.setProperty("--py",(-look.y*4)+"px")}
 addEventListener("mousemove",e=>{if(REDUCED)return;look.x=e.clientX/innerWidth*2-1;look.y=e.clientY/innerHeight*2-1;applyLook()});
-function onTilt(e){if(REDUCED||e.gamma==null)return;look.x=Math.max(-1,Math.min(1,e.gamma/25));look.y=Math.max(-1,Math.min(1,(e.beta-45)/25));applyLook()}
+function onTilt(e){if(REDUCED||e.gamma==null)return;look.x=Math.max(-1,Math.min(1,e.gamma/45));look.y=Math.max(-1,Math.min(1,(e.beta-45)/45));applyLook()}
 function enableTilt(){try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission){DeviceOrientationEvent.requestPermission().then(r=>{if(r==="granted")addEventListener("deviceorientation",onTilt)}).catch(()=>{})}else addEventListener("deviceorientation",onTilt)}catch(e){}}
 $("#takeover").addEventListener("click",enableTilt);
 // 3) zoom into the object you clicked, then show what you found
@@ -1044,7 +1044,7 @@ const isPhoneLand=()=>matchMedia("(max-height:500px) and (orientation:landscape)
 $("#stage").addEventListener("pointerdown",e=>{if(isPhoneLand()){const pl=$(".scene.on[data-room] .plate");if(pl)drag={land:1,y:e.clientY,pan:parseFloat(pl.style.getPropertyValue("--pany")||.5),pl,h:pl.getBoundingClientRect().height};dragged=false;return}if(!isPhonePortrait())return;const pl=$(".scene.on[data-room] .plate");if(!pl)return;
   drag={x:e.clientX,pan:parseFloat(getComputedStyle(pl).getPropertyValue("--panx"))||.5,pl,w:pl.getBoundingClientRect().width};dragged=false});
 addEventListener("pointermove",e=>{if(drag&&drag.land){const dy=e.clientY-drag.y;if(Math.abs(dy)>8)dragged=true;if(!dragged)return;const extra=drag.h-(innerHeight-90);if(extra>0)drag.pl.style.setProperty("--pany",Math.max(0,Math.min(1,drag.pan-dy/extra)));return}if(!drag)return;const dx=e.clientX-drag.x;if(Math.abs(dx)>8)dragged=true;if(!dragged)return;
-  const extra=drag.w-innerWidth;if(extra<=0)return;const v=Math.max(0,Math.min(1,drag.pan-dx/extra));drag.pl.style.setProperty("--panx",v);const h=$("#pan-hint");if(h)h.style.opacity=0});
+  const extra=drag.w-innerWidth;if(extra<=0)return;const v=Math.max(0,Math.min(1,drag.pan-dx*.6/extra));drag.pl.style.setProperty("--panx",v);const h=$("#pan-hint");if(h)h.style.opacity=0});
 addEventListener("pointerup",()=>{drag=null});
 document.addEventListener("click",e=>{if(dragged){e.stopImmediatePropagation();e.preventDefault();dragged=false}},true);
 (function(){if(!isPhonePortrait())return;const h=document.createElement("div");h.id="pan-hint";h.textContent="👆 Swipe left / right to look around";document.body.appendChild(h);h.style.opacity=0;
@@ -1053,11 +1053,16 @@ document.addEventListener("click",e=>{if(dragged){e.stopImmediatePropagation();e
 
 // 8) laptop: move the mouse up/down to look up/down in the room (photos are taller than the screen)
 const isWide=()=>matchMedia("(min-width:761px) and (min-height:501px)").matches;
-addEventListener("mousemove",e=>{if(!isWide()||zoomed)return;const pl=$(".scene.on[data-room] .plate");if(!pl)return;
-  const y=(e.clientY-60)/(innerHeight-132);pl.style.setProperty("--pany",Math.max(0,Math.min(1,y)).toFixed(3))});
+// calm edge-scrolling: the picture only moves when the mouse is near the top or bottom edge, and slowly
+let edgeV=0,lastT=0;
+addEventListener("mousemove",e=>{if(!isWide())return;const y=e.clientY/innerHeight;edgeV=y<.18?-(.18-y)/.18:y>.82?(y-.82)/.18:0});
+addEventListener("mouseleave",()=>edgeV=0);document.addEventListener("mouseleave",()=>edgeV=0);
+(function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-lastT)/1000||0);lastT=t;if(!edgeV||zoomed||!isWide()||$(".modal.on"))return;
+  const pl=$(".scene.on[data-room] .plate");if(!pl)return;const v=parseFloat(pl.style.getPropertyValue("--pany")||.5);
+  pl.style.setProperty("--pany",Math.max(0,Math.min(1,v+edgeV*.28*dt)).toFixed(4))})(0);
 addEventListener("wheel",e=>{if(!isWide()||$(".modal.on"))return;const pl=$(".scene.on[data-room] .plate");if(!pl)return;
-  const v=parseFloat(pl.style.getPropertyValue("--pany")||.5);pl.style.setProperty("--pany",Math.max(0,Math.min(1,v+e.deltaY/900)).toFixed(3))},{passive:true});
-(function(){const h=document.createElement("div");h.id="look-hint";h.innerHTML="<i>▲</i>look<br>around<i>▼</i>";h.style.opacity=0;document.body.appendChild(h);
+  const v=parseFloat(pl.style.getPropertyValue("--pany")||.5);pl.style.setProperty("--pany",Math.max(0,Math.min(1,v+e.deltaY/2400)).toFixed(3))},{passive:true});
+(function(){const h=document.createElement("div");h.id="look-hint";h.innerHTML="<i>▲</i>mouse to the<br>top / bottom edge<br>to look around<i>▼</i>";h.style.opacity=0;document.body.appendChild(h);
   const o=startGame;startGame=function(){o();if(isWide()&&!S.seen.look){S.seen.look=1;save();setTimeout(()=>{h.style.opacity=1;setTimeout(()=>h.style.opacity=0,5000)},1500)}}})();
 
 })();
