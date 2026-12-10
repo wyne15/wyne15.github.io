@@ -864,8 +864,8 @@ const PO=[
   ["4500018399","Pennine Logistics Ltd","UK","Transport",46100,"24 Dec 2026","Blocked"],
   ["4500018415","Northern Pack Ltd","UK","Packaging",39900,"24 Dec 2026","Blocked"],
 ];
-const eur=n=>"€"+n.toLocaleString("en-GB",{minimumFractionDigits:2,maximumFractionDigits:3});
-const eur0=n=>"€"+n.toLocaleString("en-GB");
+const eur=n=>"£"+n.toLocaleString("en-GB",{minimumFractionDigits:2,maximumFractionDigits:3});
+const eur0=n=>"£"+n.toLocaleString("en-GB");
 
 const VIEWS={
   p1(m){
@@ -880,7 +880,7 @@ const VIEWS={
     m.innerHTML=`<h3>Inbox</h3><p class="sub">1 new message · urgent</p>
     <div class="mail"><div class="mail-h"><b>Santa Claus · North Pole Workshop</b><span>to GXO Procurement · 08:57</span><span style="margin-left:auto;color:#ff8a80">● Urgent</span></div>
     <div class="mail-b">Ho ho… HELP! 🎅 The order for my sleigh's gift packaging has vanished from the system, and I fly tonight. My elves remember only this:<br>
-    <span class="crit">supplier based in the UK</span> <span class="crit">value over €40,000</span> <span class="crit">status: Blocked</span><br>
+    <span class="crit">supplier based in the UK</span> <span class="crit">value over £40,000</span> <span class="crit">status: Blocked</span><br>
     The rest was on a <b>delivery note</b> one of my elves dropped in your building this morning, on the way up to floor 3…<br>Please find the order number before midnight! — Santa</div></div>
     <h3 style="margin-top:24px;font-size:20px">Open orders · December</h3><div style="overflow:auto">
     <table class="grid"><thead><tr><th>PO no.</th><th>Supplier</th><th>Country</th><th>Category</th><th style="text-align:right">Value</th><th>Delivery</th><th>Status</th></tr></thead><tbody>
@@ -923,13 +923,13 @@ const VIEWS={
     m.innerHTML=`<h3>Approvals · PO 4500018112</h3><p class="sub">Send the order for approval to the right people. No more, no fewer.</p>
     <div class="cols">
       <div class="card"><h5>Approval matrix</h5><table class="grid"><tbody>
-        <tr><td>up to €10,000</td><td>Team Lead</td></tr>
-        <tr><td>€10,000 – €50,000</td><td>Procurement Manager</td></tr>
-        <tr><td>€50,000 – €150,000</td><td>Head of Procurement</td></tr>
-        <tr><td>over €150,000</td><td>Finance Director</td></tr></tbody></table>
+        <tr><td>up to £10,000</td><td>Team Lead</td></tr>
+        <tr><td>£10,000 – £50,000</td><td>Procurement Manager</td></tr>
+        <tr><td>£50,000 – £150,000</td><td>Head of Procurement</td></tr>
+        <tr><td>over £150,000</td><td>Finance Director</td></tr></tbody></table>
         <p class="sub" style="margin:10px 0 0">Special rules: see the policies posted on the floor.</p></div>
       <div class="card"><h5>Order details</h5>
-        <div>Value: <b>€48,750</b></div><div>Category: <b>Packaging</b></div>
+        <div>Value: <b>£48,750</b></div><div>Category: <b>Packaging</b></div>
         <div style="margin-top:10px">Supplier: <b>Holly & Co Packaging Ltd</b></div><div>Onboarded: <b>2 Sep 2026</b></div><div>Country: <b>United Kingdom</b></div>
         <p class="sub" style="margin:10px 0 0">Today's date: 24 Dec 2026</p></div>
     </div>
@@ -949,7 +949,7 @@ const VIEWS={
     <form id="f" class="relform">
       <label>1 · Release code <small>(the 3 fragments, in the order you found them)</small><input id="a" autocomplete="off" placeholder="e.g. ABCDEF"></label>
       <label>2 · Loading dock for tonight's pick-up <small>(find this PO in the delivery log at reception)</small><input id="b" autocomplete="off" inputmode="numeric" placeholder="Dock number"></label>
-      <label>3 · Credit note amount for line 40, in € <small>(Task 3: the extra quantity × the unit price)</small><input id="c" autocomplete="off" inputmode="numeric" placeholder="Amount in €"></label>
+      <label>3 · Credit note amount for line 40, in £ <small>(Task 3: the extra quantity × the unit price)</small><input id="c" autocomplete="off" inputmode="numeric" placeholder="Amount in £"></label>
       <div class="answer"><button class="btn gold">🚚 Release the order</button></div>
     </form><div class="feedback" id="fb"></div>`;
     m.querySelector("#a").focus();
@@ -961,7 +961,7 @@ const VIEWS={
 };
 
 /* ================= HINTS ================= */
-const HINTS=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob("eyJwMSI6IFsiTG9vayBhdCB0aGUgbWlkZGxlIGRlc2sgaW4gdGhlIG9wZW4gc3BhY2UuIFNvbWVvbmUgbGVmdCBhIG5vdGUuIiwgIkdvIHRvIFJlY2VwdGlvbiBhbmQgY2xpY2sgdGhlIGJhdWJsZXMgb24gdGhlIHRyZWUuIDQgb2YgdGhlbSBoYXZlIGRpZ2l0cywgYW5kIGVhY2ggc2F5cyB3aGljaCBwb3NpdGlvbiBpdCBpcy4iLCAiVGhlIFBJTiBpcyBhbiBpbXBvcnRhbnQgZGF0ZTogMjQuMTIg4oaSIDI0MTIuIl0sICJwMiI6IFsiVGhlIGVtYWlsIGdpdmVzIHlvdSAzIGNyaXRlcmlhLiBUaGUgb3RoZXIgMiBhcmUgb24gYSBkZWxpdmVyeSBub3RlIGxvc3QgaW4gdGhlIGF0cml1bSAob24gdGhlIGZsb29yIGJ5IHRoZSBnYXRlcykuIiwgIkNyaXRlcmlhOiBVSyBzdXBwbGllciwgb3ZlciDigqw0MCwwMDAsIEJsb2NrZWQsIGNhdGVnb3J5IFBhY2thZ2luZywgZGVsaXZlcnkgMjQgRGVjIDIwMjYuIE9ubHkgb25lIG9yZGVyIG1hdGNoZXMgdGhlbSBhbGwuIiwgIkFuc3dlcjogNDUwMDAxODExMi4iXSwgInAzIjogWyJDb21wYXJlIHRoZSBxdWFudGl0eSBjb2x1bW5zIGxpbmUgYnkgbGluZTogb3JkZXJlZCwgcmVjZWl2ZWQsIGludm9pY2VkLiIsICJMb29rIGF0IGxpbmUgNDA6IDQsNTAwIHdlcmUgcmVjZWl2ZWQgYnV0IDUsMDAwIHdlcmUgaW52b2ljZWQuIiwgIlNlbGVjdCBsaW5lIDQwIGFuZCB0aGUgY2F1c2Ug4oCcSW52b2ljZWQgbW9yZSB0aGFuIHdhcyByZWNlaXZlZOKAnS4iXSwgInA0IjogWyJUaGUg4oKsNDgsNzUwIHZhbHVlIGZhbGxzIGludG8gZXhhY3RseSBvbmUgYmFuZCBvZiB0aGUgbWF0cml4LiIsICJUaGUg4oCcUHJldmVudCBUYWlsZ2F0aW5n4oCdIHBvc3RlciBieSB0aGUgZmxvb3IgMyBkb29yIGhhcyBhIGhhbmR3cml0dGVuIHJ1bGUgYWJvdXQgbmV3IHN1cHBsaWVycy4iLCAiTWljaGFlbCAoUHJvY3VyZW1lbnQgTWFuYWdlcikgKyBJc2FiZWwgKENvbXBsaWFuY2UpLiJdLCAicDUiOiBbIkNvZGU6IGpvaW4gdGhlIGZyYWdtZW50cyBpbiB0aGUgb3JkZXIgeW91IGZvdW5kIHRoZW0gKFRhc2sgMiwgMywgNCkuIERvY2s6IGNsaWNrIHRoZSByZWNlcHRpb24gZGVzayBkb3duc3RhaXJzLiIsICJEb2NrOiB0aGUgZGVsaXZlcnkgbG9nIGhhcyA1IFBPcyB0aGF0IGxvb2sgYWxpa2UuIE9ubHkgNDUwMDAxODExMiBpcyB5b3Vycy4gQ3JlZGl0IG5vdGU6IDUwMCBleHRyYSBwcm90ZWN0b3JzIMOXIOKCrDQuIiwgIkFuc3dlcnM6IEpJTkdMRUJFTExTIMK3IGRvY2sgNyDCtyDigqwyLDAwMC4iXX0="),c=>c.charCodeAt(0))));
+const HINTS=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob("eyJwMSI6IFsiTG9vayBhdCB0aGUgbWlkZGxlIGRlc2sgaW4gdGhlIG9wZW4gc3BhY2UuIFNvbWVvbmUgbGVmdCBhIG5vdGUuIiwgIkdvIHRvIFJlY2VwdGlvbiBhbmQgY2xpY2sgdGhlIGJhdWJsZXMgb24gdGhlIHRyZWUuIDQgb2YgdGhlbSBoYXZlIGRpZ2l0cywgYW5kIGVhY2ggc2F5cyB3aGljaCBwb3NpdGlvbiBpdCBpcy4iLCAiVGhlIFBJTiBpcyBhbiBpbXBvcnRhbnQgZGF0ZTogMjQuMTIg4oaSIDI0MTIuIl0sICJwMiI6IFsiVGhlIGVtYWlsIGdpdmVzIHlvdSAzIGNyaXRlcmlhLiBUaGUgb3RoZXIgMiBhcmUgb24gYSBkZWxpdmVyeSBub3RlIGxvc3QgaW4gdGhlIGF0cml1bSAob24gdGhlIGZsb29yIGJ5IHRoZSBnYXRlcykuIiwgIkNyaXRlcmlhOiBVSyBzdXBwbGllciwgb3ZlciDCozQwLDAwMCwgQmxvY2tlZCwgY2F0ZWdvcnkgUGFja2FnaW5nLCBkZWxpdmVyeSAyNCBEZWMgMjAyNi4gT25seSBvbmUgb3JkZXIgbWF0Y2hlcyB0aGVtIGFsbC4iLCAiQW5zd2VyOiA0NTAwMDE4MTEyLiJdLCAicDMiOiBbIkNvbXBhcmUgdGhlIHF1YW50aXR5IGNvbHVtbnMgbGluZSBieSBsaW5lOiBvcmRlcmVkLCByZWNlaXZlZCwgaW52b2ljZWQuIiwgIkxvb2sgYXQgbGluZSA0MDogNCw1MDAgd2VyZSByZWNlaXZlZCBidXQgNSwwMDAgd2VyZSBpbnZvaWNlZC4iLCAiU2VsZWN0IGxpbmUgNDAgYW5kIHRoZSBjYXVzZSDigJxJbnZvaWNlZCBtb3JlIHRoYW4gd2FzIHJlY2VpdmVk4oCdLiJdLCAicDQiOiBbIlRoZSDCozQ4LDc1MCB2YWx1ZSBmYWxscyBpbnRvIGV4YWN0bHkgb25lIGJhbmQgb2YgdGhlIG1hdHJpeC4iLCAiVGhlIOKAnFByZXZlbnQgVGFpbGdhdGluZ+KAnSBwb3N0ZXIgYnkgdGhlIGZsb29yIDMgZG9vciBoYXMgYSBoYW5kd3JpdHRlbiBydWxlIGFib3V0IG5ldyBzdXBwbGllcnMuIiwgIk1pY2hhZWwgKFByb2N1cmVtZW50IE1hbmFnZXIpICsgSXNhYmVsIChDb21wbGlhbmNlKS4iXSwgInA1IjogWyJDb2RlOiBqb2luIHRoZSBmcmFnbWVudHMgaW4gdGhlIG9yZGVyIHlvdSBmb3VuZCB0aGVtIChUYXNrIDIsIDMsIDQpLiBEb2NrOiBjbGljayB0aGUgcmVjZXB0aW9uIGRlc2sgZG93bnN0YWlycy4iLCAiRG9jazogdGhlIGRlbGl2ZXJ5IGxvZyBoYXMgNSBQT3MgdGhhdCBsb29rIGFsaWtlLiBPbmx5IDQ1MDAwMTgxMTIgaXMgeW91cnMuIENyZWRpdCBub3RlOiA1MDAgZXh0cmEgcHJvdGVjdG9ycyDDlyDCozQuIiwgIkFuc3dlcnM6IEpJTkdMRUJFTExTIMK3IGRvY2sgNyDCtyDCozIsMDAwLiJdfQ=="),c=>c.charCodeAt(0))));
 
 $("#pcHint").onclick=()=>$("#hintBtn").click();
 $("#hintBtn").onclick=()=>{const k=firstOpen();const list=HINTS[k];const i=S.hintIdx[k]||0;
@@ -1124,7 +1124,7 @@ $("#takeover").onclick=()=>{$("#boot").classList.remove("on");startGame()};
 $("#resumeBtn").onclick=()=>{ac();S.phase="game";startGame()};
 for(const k of Object.keys(VIEWS)){const orig=VIEWS[k];VIEWS[k]=function(m){orig(m);if(S.solved[k]||(k==="p1"&&S.solved.p1))return;
   const box=document.createElement("div");box.className="task";
-  let extra="";if(k==="p2"){const a=!!(S.seen&&S.seen.aviz);extra=`<div class="clues"><span class="ok">✔ Supplier in the UK</span><span class="ok">✔ Over €40,000</span><span class="ok">✔ Status: Blocked</span><span class="${a?"ok":""}">${a?"✔ Category: Packaging":"? (delivery note)"}</span><span class="${a?"ok":""}">${a?"✔ Delivery: 24 Dec 2026":"? (delivery note)"}</span></div>`}
+  let extra="";if(k==="p2"){const a=!!(S.seen&&S.seen.aviz);extra=`<div class="clues"><span class="ok">✔ Supplier in the UK</span><span class="ok">✔ Over £40,000</span><span class="ok">✔ Status: Blocked</span><span class="${a?"ok":""}">${a?"✔ Category: Packaging":"? (delivery note)"}</span><span class="${a?"ok":""}">${a?"✔ Delivery: 24 Dec 2026":"? (delivery note)"}</span></div>`}
   box.innerHTML=`<h5>What to do</h5><ol>${STEPS[k].map(x=>`<li>${x}</li>`).join("")}</ol>${extra}`;
   const tgt=k==="p1"?m.querySelector(".login>div")||m:m;tgt.insertBefore(box,tgt.firstChild)}}
 // p1 sticky note clearer
