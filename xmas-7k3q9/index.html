@@ -759,17 +759,17 @@ $("#soundBtn").onclick=()=>{muted=!muted;$("#soundBtn").textContent=muted?"🔇"
 
 /* --- Tree baubles (PIN 2412) --- */
 const BAUBLES=[
-  {x:88.6,y:28.9,t:"Digit <b>1</b> of 4: <b>2</b>",d:1},
-  {x:22.4,y:50.4,t:"Digit <b>2</b> of 4: <b>4</b>",d:2,glow:1},
-  {x:32.2,y:64.6,t:"Digit <b>3</b> of 4: <b>1</b>",d:3},
-  {x:74.7,y:65.8,t:"Digit <b>4</b> of 4: <b>2</b>",d:4},
+  {x:88.6,y:28.9,t:"There's a little tag on this bauble: <b>1st digit of the PIN = 2</b>",d:1,v:"2"},
+  {x:22.4,y:50.4,t:"There's a little tag on this bauble: <b>2nd digit of the PIN = 4</b>",d:2,v:"4",glow:1},
+  {x:32.2,y:64.6,t:"There's a little tag on this bauble: <b>3rd digit of the PIN = 1</b>",d:3,v:"1"},
+  {x:74.7,y:65.8,t:"There's a little tag on this bauble: <b>4th digit of the PIN = 2</b>",d:4,v:"2"},
   {x:74.8,y:35.4,t:"The biggest bauble on the tree. You can see your whole team in it. No digit, though. 🙈"},
   {x:63.6,y:48.8,t:"Just a pretty bauble. ✨"},
   {x:37,y:41.7,t:"The bauble reads: “Delivered on time since 2019”. Respect."},
   {x:20,y:82.9,t:"A golden bauble. Your reflection looks stressed. The clock is ticking…"},
   {x:43,y:70.6,t:"A deep red bauble. No secret messages. Or…? No. Really, no."},
 ];
-(function(){const plate=$("#r-tree .plate");BAUBLES.forEach((b,i)=>{const e=document.createElement("button");e.className="hot"+(b.d?" glow digit":"");e.style.left=b.x+"%";e.style.top=b.y+"%";e.setAttribute("aria-label","Tree bauble");e.onclick=()=>{sfx.bell();toast("🎄 "+b.t,5000);if(b.d){S.digits[b.d]=1;save();e.classList.add("found")}};plate.appendChild(e)})})();
+(function(){const plate=$("#r-tree .plate");BAUBLES.forEach((b,i)=>{const e=document.createElement("button");e.className="hot"+(b.d?" glow digit":"");e.style.left=b.x+"%";e.style.top=b.y+"%";e.setAttribute("aria-label","Tree bauble");e.onclick=()=>{sfx.bell();if(b.d){S.digits[b.d]=1;save();e.classList.add("found");const D={1:"2",2:"4",3:"1",4:"2"};const sofar=[1,2,3,4].map(i=>S.digits[i]?D[i]:"_").join(" ");const n=Object.keys(S.digits).length;toast(`🎄 ${b.t}<br><span style="font-family:var(--mono);letter-spacing:.2em">PIN so far: ${sofar}</span>${n>=4?"<br>🎉 You have all 4 digits! Go back to the computer in Procurement and type them.":`<br><small>${4-n} more glowing bauble${4-n>1?"s":""} to find.</small>`}`,6500)}else toast("🎄 "+b.t,4000)};plate.appendChild(e)})})();
 
 /* --- Room objects --- */
 const ACTS={
