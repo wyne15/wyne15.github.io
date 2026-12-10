@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Lost Order · Christmas Escape Room · GXO Procurement</title>
+<meta name="description" content="A Christmas web escape room for the GXO Procurement team.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎄</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0a0d16; --ink2:#121827; --panel:#151c2c; --line:#2a3550;
+  --red:#ff3b2f; --red2:#c8261d; --gold:#f3c66b; --gold2:#b8892f;
+  --snow:#eef3ff; --muted:#9aa6c2; --green:#3ddc84;
+  --display:"Fraunces", Georgia, serif;
+  --ui:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--ink);color:var(--snow);font-family:var(--ui);overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+.hidden{display:none!important}
+
+/* ---------- Stage & scenes ---------- */
+#stage{position:fixed;inset:0;overflow:hidden;background:#000}
+.scene{position:absolute;inset:0;overflow:hidden;opacity:0;transition:opacity 1s ease;pointer-events:none}
+.scene.on{opacity:1;pointer-events:auto}
+/* plate = image box that covers the viewport while keeping hotspot % coordinates true to the photo */
+.plate{
+  --W:max(100vw, calc(100dvh * var(--ar)));
+  --H:max(100dvh, calc(100vw / var(--ar)));
+  position:absolute;width:var(--W);height:var(--H);
+  left:calc((100vw - var(--W)) * var(--fx, .5));
+  top:calc((100dvh - var(--H)) * var(--fy, .5));
+  transform-origin:var(--ox,50%) var(--oy,50%);
+}
+.plate.contain,.room-contain .plate{
+  --W:min(100vw, calc((100dvh - 150px) * var(--ar)));
+  --H:calc(var(--W) / var(--ar));
+  left:calc((100vw - var(--W)) / 2); top:calc((100dvh - var(--H)) / 2 + 8px);
+  border-radius:18px; overflow:hidden; box-shadow:0 30px 90px rgba(0,0,0,.7);
+}
+.bgblur{position:absolute;inset:-40px;width:calc(100% + 80px);height:calc(100% + 80px);object-fit:cover;filter:blur(28px) brightness(.45) saturate(1.2)}
+@media all{ #stage .scene[data-room] .plate{
+  --W:min(100vw, calc((100dvh - 150px) * var(--ar)));
+  --H:calc(var(--W) / var(--ar));
+  left:calc((100vw - var(--W)) / 2); top:calc((100dvh - var(--H)) / 2 + 8px); border-radius:14px; overflow:hidden }
+}
+.plate>img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;user-select:none;-webkit-user-drag:none}
+.vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 45%,transparent 45%,rgba(4,6,14,.75) 100%)}
+.tint-night{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(20,30,70,.45),rgba(5,8,20,.25) 55%,rgba(5,8,20,.6));mix-blend-mode:multiply}
+.warm{position:absolute;inset:0;pointer-events:none;background:radial-gradient(60% 50% at 50% 55%,rgba(255,180,80,.18),transparent 70%);mix-blend-mode:screen}
+
+#introVideo{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#000;z-index:45;opacity:0;pointer-events:none;transition:opacity .6s}
+#introVideo.on{opacity:1}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:30}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:40}
+
+/* letterbox for cinematic */
+.bars::before,.bars::after{content:"";position:fixed;left:0;right:0;height:9vh;background:#000;z-index:50;transition:transform 1s ease}
+.bars::before{top:0}.bars::after{bottom:0}
+body:not(.cine) .bars::before{transform:translateY(-100%)}
+body:not(.cine) .bars::after{transform:translateY(100%)}
+
+.caption{position:fixed;left:4vw;bottom:12vh;z-index:60;max-width:72vw;pointer-events:none;padding:14px 2vw 16px;border-radius:18px;background:radial-gradient(120% 140% at 0% 100%,rgba(4,6,14,.55),transparent 75%)}
+.caption .big{text-shadow:0 2px 6px rgba(0,0,0,.85),0 6px 30px rgba(0,0,0,.6)!important}
+.caption .time{font-family:var(--mono);font-size:clamp(12px,1.4vw,16px);letter-spacing:.2em;color:var(--gold);text-transform:uppercase;opacity:0;transform:translateY(8px);transition:all .6s ease}
+.caption .big{font-family:var(--display);font-weight:700;font-size:clamp(26px,4.6vw,64px);line-height:1.05;margin-top:.3em;text-shadow:0 4px 30px rgba(0,0,0,.6);opacity:0;transform:translateY(12px);transition:all .8s ease .15s}
+.caption.show .time,.caption.show .big{opacity:1;transform:none}
+.floor-counter{position:fixed;right:6vw;top:50%;transform:translateY(-50%);z-index:60;font-family:var(--display);font-weight:900;font-size:clamp(40px,9vw,140px);color:rgba(255,255,255,.92);text-shadow:0 0 40px rgba(243,198,107,.5);opacity:0;transition:opacity .4s}
+.floor-counter small{display:block;font-family:var(--mono);font-size:.14em;letter-spacing:.3em;color:var(--gold);font-weight:700}
+.skip{position:fixed;right:20px;bottom:calc(9vh + 16px);z-index:70;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.25);padding:10px 16px;border-radius:999px;backdrop-filter:blur(8px);font-size:14px;letter-spacing:.02em}
+.skip:hover{background:rgba(255,255,255,.18)}
+
+/* ---------- Drone ---------- */
+.drone{display:none!important;position:absolute;left:0;top:0;width:clamp(120px,14vw,220px);will-change:transform;filter:drop-shadow(0 18px 18px rgba(0,0,0,.45))}
+.drone svg{width:100%;height:auto;display:block;overflow:visible}
+.drone .rotor{transform-box:fill-box;transform-origin:center;animation:spin .08s linear infinite}
+@keyframes spin{0%{transform:scaleX(1)}50%{transform:scaleX(.25)}100%{transform:scaleX(1)}}
+.drone .led{animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.15}}
+.drone .hover{animation:hover 2.2s ease-in-out infinite}
+@keyframes hover{50%{transform:translateY(-6px)}}
+.drone .parcel{opacity:0;transition:opacity .4s}
+.drone.carry .parcel{opacity:1}
+.flake-burst{position:absolute;width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 6px #fff}
+
+/* badge */
+.badge{position:absolute;width:5.5%;aspect-ratio:.63;border-radius:6px;background:linear-gradient(160deg,#fff,#dfe5f2);box-shadow:0 10px 25px rgba(0,0,0,.5);padding:4px;opacity:0}
+.badge::before{content:"";display:block;height:28%;border-radius:3px;background:var(--red)}
+.badge::after{content:"";display:block;margin:12% auto 0;width:45%;aspect-ratio:1;border-radius:50%;background:#c9d1e3}
+.reader-led{position:absolute;width:1.4%;aspect-ratio:1;border-radius:50%;background:#ff4136;box-shadow:0 0 12px #ff4136;transform:translate(-50%,-50%);transition:all .2s}
+.reader-led.ok{background:var(--green);box-shadow:0 0 18px var(--green),0 0 40px var(--green)}
+.door-glow{position:absolute;left:0;top:0;width:46%;height:52%;background:radial-gradient(60% 60% at 50% 50%,rgba(255,240,200,.75),transparent 70%);opacity:0;mix-blend-mode:screen;transition:opacity 1s}
+.door-glow.on{opacity:1}
+
+/* garlands */
+.garland{position:absolute;left:0;right:0;top:0;width:100%;height:15vh;pointer-events:none;transition:top 1s}
+body.cine .garland{top:9vh}
+#hud~* .garland{}
+.scene[data-room] .garland{display:none} /* garland is now part of the room photos */
+.twinkle{animation:tw 1.6s ease-in-out infinite}
+@keyframes tw{50%{opacity:.25}}
+
+/* monitor boot screen */
+#boot{position:fixed;inset:0;z-index:80;background:radial-gradient(120% 120% at 50% 40%,#0f2330,#05080f 70%);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .8s}
+#boot.on{opacity:1;pointer-events:auto}
+#boot::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px);pointer-events:none}
+.boot-inner{max-width:900px;padding:32px;text-align:center}
+.boot-log{font-family:var(--mono);color:#7fe0b0;font-size:clamp(12px,1.3vw,15px);text-align:left;min-height:7em;white-space:pre-wrap;opacity:.85;margin:0 auto 24px;max-width:560px}
+.boot-title{font-family:var(--display);font-weight:900;font-size:clamp(30px,5.2vw,72px);line-height:1.05;color:#fff;text-shadow:0 0 30px rgba(127,224,176,.35);opacity:0;transform:scale(.97);transition:all 1s}
+.boot-title em{font-style:normal;color:var(--gold)}
+.boot-title.show{opacity:1;transform:none}
+
+/* ---------- Buttons ---------- */
+.btn{display:inline-flex;align-items:center;gap:10px;border:0;border-radius:14px;padding:14px 22px;font-weight:700;font-size:16px;background:var(--red);color:#fff;box-shadow:0 10px 30px rgba(255,59,47,.35),inset 0 -2px 0 rgba(0,0,0,.2);transition:transform .15s,box-shadow .15s,background .15s}
+.btn:hover{transform:translateY(-1px);background:#ff5348}
+.btn:active{transform:translateY(1px)}
+.btn.ghost{background:transparent;border:1px solid rgba(255,255,255,.3);box-shadow:none}
+.btn.ghost:hover{background:rgba(255,255,255,.08)}
+.btn.gold{background:var(--gold);color:#221a06;box-shadow:0 10px 30px rgba(243,198,107,.3)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+
+/* ---------- Title screen ---------- */
+#title{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:#000}
+#title .plate{--ar:1.778;--fx:.5;--fy:.5}
+#title .plate img{filter:brightness(.72) saturate(1.05);animation:slowzoom 40s ease-in-out infinite alternate}
+@keyframes slowzoom{to{transform:scale(1.12)}}
+.title-card{position:relative;z-index:2;max-width:640px;width:calc(100% - 40px);padding:40px;border-radius:28px;background:linear-gradient(180deg,rgba(14,20,36,.72),rgba(10,13,22,.86));border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(14px);box-shadow:0 40px 120px rgba(0,0,0,.6)}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.28em;color:var(--gold);text-transform:uppercase}
+.title-card h1{font-family:var(--display);font-weight:900;font-size:clamp(40px,7vw,76px);line-height:.95;margin:.25em 0 .2em;letter-spacing:-.01em}
+.title-card h1 span{color:var(--red)}
+.title-card p{color:#c8d0e4;line-height:1.6;margin:0 0 24px}
+.field{display:flex;gap:10px;flex-wrap:wrap}
+.field input{flex:1;min-width:200px;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:#0b1020;color:#fff;font-size:16px}
+.field input::placeholder{color:#66718f}
+.meta{display:flex;gap:18px;margin-top:22px;color:var(--muted);font-size:13px;flex-wrap:wrap}
+.meta b{color:#fff}
+.resume{margin-top:14px;font-size:14px;color:var(--muted)}
+.resume button{background:none;border:0;color:var(--gold);text-decoration:underline;padding:0}
+
+/* ---------- HUD ---------- */
+#hud{position:fixed;left:0;right:0;top:0;z-index:60;display:flex;align-items:center;gap:14px;padding:14px 18px;background:linear-gradient(180deg,rgba(5,8,16,.85),transparent);pointer-events:none}
+#hud>*{pointer-events:auto}
+.team{font-weight:700;font-size:14px;color:#dfe6f7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:26vw}
+.team small{display:block;color:var(--muted);font-weight:500;font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.timer{margin:0 auto;font-family:var(--mono);font-weight:700;font-size:clamp(20px,3vw,30px);padding:6px 16px;border-radius:12px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.12);letter-spacing:.06em}
+.timer.warn{color:var(--red);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.6}}
+.frags{display:flex;gap:6px}
+.frag{min-width:56px;height:34px;border-radius:10px;border:1px dashed rgba(255,255,255,.28);display:grid;place-items:center;font-family:var(--mono);font-weight:700;font-size:14px;color:var(--muted)}
+.frag.got{border:1px solid var(--gold);color:#1d1606;background:var(--gold);box-shadow:0 0 18px rgba(243,198,107,.45)}
+.hud-btn{background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:8px 12px;font-size:14px;font-weight:600}
+.hud-btn:hover{background:rgba(255,255,255,.12)}
+
+/* ---------- Nav ---------- */
+#nav{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;display:flex;gap:6px;padding:6px;border-radius:18px;background:rgba(8,12,22,.72);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(12px)}
+#nav button{border:0;background:transparent;padding:10px 14px;border-radius:12px;font-size:14px;font-weight:600;color:#c7cfe2;white-space:nowrap}
+#nav button[aria-current="true"]{background:#fff;color:#0a0d16}
+#nav button:hover:not([aria-current="true"]){background:rgba(255,255,255,.08)}
+
+/* ---------- Hotspots ---------- */
+.hot{position:absolute;transform:translate(-50%,-50%);width:4.2%;min-width:34px;aspect-ratio:1;border-radius:50%;border:0;background:transparent;padding:0}
+.hot::before{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid rgba(255,255,255,.75);box-shadow:0 0 0 0 rgba(243,198,107,.6);animation:ping 2.4s ease-out infinite;opacity:.0;transition:opacity .3s}
+body.hints-visible .hot::before,.hot:hover::before,.hot:focus-visible::before{opacity:1}
+.hot.found::before{border-color:var(--gold)}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(243,198,107,.55)}80%{box-shadow:0 0 0 18px rgba(243,198,107,0)}100%{box-shadow:0 0 0 0 rgba(243,198,107,0)}}
+.hot.glow{background:radial-gradient(circle,rgba(255,221,140,.9),rgba(255,190,80,.25) 45%,transparent 70%);animation:glowpulse 2s ease-in-out infinite}
+@keyframes glowpulse{50%{filter:brightness(1.5)}}
+.hot.big{width:9%}
+.prop-paper{position:absolute;width:3.2%;aspect-ratio:.75;background:linear-gradient(160deg,#fff,#e7e7e7);transform:translate(-50%,-50%) rotate(-24deg) skewX(25deg) scaleY(.55);box-shadow:2px 3px 6px rgba(0,0,0,.35);pointer-events:none}
+.prop-paper::after{content:"";position:absolute;left:15%;right:15%;top:20%;height:40%;background:repeating-linear-gradient(0deg,#9aa 0 1px,transparent 1px 4px)}
+.prop-postit{position:absolute;width:1.8%;aspect-ratio:1;background:#ffe76a;transform:translate(-50%,-50%) rotate(8deg) skewX(-20deg) scaleY(.6);box-shadow:1px 2px 4px rgba(0,0,0,.35);pointer-events:none}
+.tree-glow{position:absolute;right:0;top:20%;width:16%;height:70%;background:radial-gradient(60% 50% at 100% 55%,rgba(255,196,90,.55),transparent 70%);mix-blend-mode:screen;pointer-events:none;animation:glowpulse 3s ease-in-out infinite}
+.back{position:fixed;left:18px;top:76px;z-index:58;background:rgba(8,12,22,.7);backdrop-filter:blur(10px)}
+.room-label{position:fixed;left:18px;bottom:22px;z-index:55;font-family:var(--display);font-weight:700;font-size:clamp(18px,2.2vw,26px);text-shadow:0 2px 20px rgba(0,0,0,.8);pointer-events:none}
+.room-label small{display:block;font-family:var(--ui);font-weight:500;font-size:12px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
+
+/* ---------- Toast / popover ---------- */
+#toast{position:fixed;left:50%;top:84px;transform:translate(-50%,-10px);z-index:120;max-width:min(520px,calc(100% - 32px));padding:14px 18px;border-radius:16px;background:rgba(14,20,36,.95);border:1px solid rgba(255,255,255,.15);box-shadow:0 20px 60px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:all .3s;font-size:15px;line-height:1.5}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast b{color:var(--gold)}
+
+/* ---------- Modal ---------- */
+.modal{position:fixed;inset:0;z-index:100;}
+#modal{z-index:105}
+.modal{display:grid;place-items:center;background:rgba(3,5,10,.6);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .25s;padding:16px}
+.modal.on{opacity:1;pointer-events:auto}
+.sheet{position:relative;width:min(760px,100%);max-height:calc(100dvh - 32px);overflow:auto;border-radius:22px;background:var(--panel);border:1px solid rgba(255,255,255,.1);box-shadow:0 40px 120px rgba(0,0,0,.6);padding:28px}
+.sheet h2{font-family:var(--display);font-size:28px;margin:0 0 8px}
+.sheet p{color:#c8d0e4;line-height:1.6}
+.close{position:absolute;right:14px;top:14px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.08);font-size:20px;line-height:1}
+.close:hover{background:rgba(255,255,255,.16)}
+.note{background:#fff7c2;color:#3b3208;border-radius:4px;padding:22px 24px;font-family:"Segoe Print","Comic Sans MS",cursive;font-size:18px;line-height:1.5;transform:rotate(-1.5deg);box-shadow:0 12px 30px rgba(0,0,0,.35);max-width:440px;margin:10px auto}
+.paper{background:#fbfaf6;color:#222;border-radius:6px;padding:22px 26px;font-family:var(--mono);font-size:13.5px;line-height:1.7;box-shadow:0 12px 30px rgba(0,0,0,.35);transform:rotate(.8deg)}
+.paper h4{margin:0 0 6px;font-family:var(--ui);letter-spacing:.12em;font-size:12px;color:#666}
+.paper .torn{color:#aaa}
+.poster{background:#fff;color:#1a1a1a;border-radius:6px;padding:24px;max-width:440px;margin:0 auto;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.poster .bar{height:10px;background:var(--red);border-radius:3px;margin-bottom:14px}
+.poster h3{margin:0 0 6px;font-size:24px}
+.poster .pen{font-family:"Segoe Print","Comic Sans MS",cursive;color:#1b4fd6;margin-top:16px;transform:rotate(-2deg);font-size:16px;border-top:1px dashed #ccc;padding-top:12px}
+
+/* ---------- PC ---------- */
+#pc .sheet{width:min(1100px,100%);height:min(720px,calc(100dvh - 32px));padding:0;display:flex;flex-direction:column;background:#0d1322;overflow:hidden}
+.pc-top{display:flex;align-items:center;gap:10px;padding:12px 16px;background:#0a0f1c;border-bottom:1px solid #1e2740}
+.pc-top .dots{display:flex;gap:6px}.pc-top .dots i{width:11px;height:11px;border-radius:50%;background:#2b3552;display:block}
+.pc-top .ttl{font-weight:600;font-size:14px;color:#aeb9d6}
+.pc-top .close{position:static}
+.pc-body{flex:1;display:flex;min-height:0}
+.pc-side{width:220px;flex:none;border-right:1px solid #1e2740;padding:12px;display:flex;flex-direction:column;gap:4px;background:#0b1120}
+.pc-side button{display:flex;align-items:center;gap:10px;text-align:left;border:0;background:transparent;padding:10px 12px;border-radius:10px;font-size:14px;font-weight:600;color:#c3cce3}
+.pc-side button[aria-current="true"]{background:#1b2540;color:#fff}
+.pc-side button:disabled{opacity:.35;cursor:not-allowed}
+.pc-side .ok{margin-left:auto;color:var(--green);font-size:12px}
+.pc-main{flex:1;overflow:auto;padding:24px 28px}
+.pc-main h3{font-family:var(--display);font-size:24px;margin:0 0 4px}
+.pc-main .sub{color:var(--muted);margin:0 0 18px;font-size:14px}
+.login{height:100%;display:grid;place-items:center;text-align:center;background:radial-gradient(80% 80% at 50% 30%,#1a2b4a,#0d1322)}
+.login .avatar{width:84px;height:84px;border-radius:50%;margin:0 auto 12px;background:linear-gradient(135deg,var(--red),var(--gold));display:grid;place-items:center;font-family:var(--display);font-size:34px;font-weight:900}
+.pin{display:flex;gap:10px;justify-content:center;margin:18px 0}
+.pin input{width:56px;height:64px;text-align:center;font-family:var(--mono);font-size:28px;border-radius:12px;border:1px solid #2b3552;background:#0a0f1c;color:#fff}
+.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.mail{border:1px solid #1e2740;border-radius:14px;overflow:hidden;margin-bottom:12px}
+.mail-h{padding:12px 16px;background:#111a2e;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.mail-h b{font-size:14px}.mail-h span{color:var(--muted);font-size:13px}
+.mail-b{padding:16px;line-height:1.65;color:#d3daea;font-size:14.5px}
+.mail-b .crit{display:inline-block;background:#24161a;border:1px solid #5a2a2a;color:#ffb3ad;border-radius:8px;padding:1px 8px;margin:2px 0;font-weight:600}
+table.grid{width:100%;border-collapse:collapse;font-size:13.5px}
+table.grid th{text-align:left;font-weight:600;color:var(--muted);font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding:10px;border-bottom:1px solid #1e2740;white-space:nowrap}
+table.grid td{padding:10px;border-bottom:1px solid #172036;white-space:nowrap}
+table.grid tbody tr:hover{background:#121b31}
+table.grid td.num{font-family:var(--mono);text-align:right}
+table.grid tr.pick{cursor:pointer}
+table.grid tr.sel{background:#2a1d0c!important;outline:1px solid var(--gold)}
+.status{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700}
+.status.b{background:#3a1515;color:#ff8a80}.status.a{background:#12321f;color:#7ee2a8}
+.answer{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;align-items:center}
+.answer input{flex:1;min-width:200px;padding:12px 14px;border-radius:12px;border:1px solid #2b3552;background:#0a0f1c;color:#fff;font-family:var(--mono);font-size:16px}
+.feedback{margin-top:12px;font-size:14px;min-height:1.4em}
+.feedback.bad{color:#ff8a80}.feedback.good{color:#7ee2a8}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.card{border:1px solid #1e2740;border-radius:14px;padding:16px;background:#0f172a}
+.card h5{margin:0 0 8px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.choices{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{border:1px solid #2b3552;background:#0a0f1c;border-radius:999px;padding:9px 14px;font-size:14px;font-weight:600}
+.chip[aria-pressed="true"]{background:var(--gold);color:#1d1606;border-color:var(--gold)}
+.person{display:flex;align-items:center;gap:12px;border:1px solid #2b3552;background:#0a0f1c;border-radius:14px;padding:12px 14px;text-align:left;width:100%}
+.person i{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;font-style:normal;font-weight:800;background:#1b2540}
+.person[aria-pressed="true"]{border-color:var(--gold);background:#2a1d0c}
+.person[aria-pressed="true"] i{background:var(--gold);color:#1d1606}
+.person small{display:block;color:var(--muted);font-size:12px}
+.people{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:12px}
+.reward{margin-top:16px;padding:16px;border-radius:14px;background:linear-gradient(135deg,rgba(243,198,107,.16),rgba(255,59,47,.1));border:1px solid rgba(243,198,107,.5)}
+.reward b{font-family:var(--mono);font-size:20px;color:var(--gold);letter-spacing:.12em}
+.desktop-home{display:grid;place-items:center;height:100%;text-align:center;color:var(--muted)}
+
+/* ---------- End ---------- */
+#end{position:fixed;inset:0;z-index:110;display:grid;place-items:center;opacity:0;pointer-events:none;transition:opacity 1.2s}
+#end.on{opacity:1;pointer-events:auto}
+#end .title-card{text-align:center}
+.stats{display:flex;justify-content:center;gap:28px;margin:18px 0 26px}
+.stats div{font-family:var(--mono);font-size:28px;font-weight:700;color:var(--gold)}
+.stats small{display:block;font-family:var(--ui);font-size:12px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;font-weight:500}
+.confetti{position:fixed;top:-20px;width:10px;height:14px;z-index:115;pointer-events:none}
+
+@media (max-width:760px){
+  .pc-side{width:64px;padding:8px}
+  .pc-side button span.l{display:none}
+  .pc-main{padding:16px}
+  .frag{min-width:40px;font-size:12px}
+  .team{display:none}
+  #hintBtn{font-size:0;padding:8px 10px}#hintBtn::first-letter{font-size:16px}
+  #nav button{padding:9px 9px;font-size:12px}
+  .title-card{padding:26px}
+}
+
+
+/* ---------- realism layer: camera, travel, backpack ---------- */
+.cam{position:absolute;inset:0;transform-origin:50% 50%;transform:translate(var(--px,0px),var(--py,0px)) scale(calc(var(--base,1.06) * var(--z,1)));transition:transform .18s ease-out;will-change:transform}
+.cam.zooming{transition:transform .65s cubic-bezier(.2,.7,.2,1)}
+.cam>.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#travel{position:fixed;inset:0;z-index:58;background:#000;display:none;cursor:pointer}
+#travel.on{display:block}
+#travel video{width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .35s}
+#travel.on video.show{opacity:1}
+#travel .tlabel{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);font:600 12px var(--mono);letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.75);background:rgba(0,0,0,.4);padding:6px 12px;border-radius:99px}
+#bagBtn{position:relative}
+#bagBtn b{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:var(--red,#e5322d);color:#fff;font-size:11px;line-height:18px;text-align:center}
+#bagBtn.bump{animation:bump .5s}
+@keyframes bump{30%{transform:scale(1.3)}}
+.bag-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:12px}
+.bag-item{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 10px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);color:#fff;font-size:13px;text-align:center}
+.bag-item i{font-style:normal;font-size:30px}
+.bag-empty{color:var(--muted)}
+.pickfly{position:fixed;z-index:70;font-size:34px;pointer-events:none;transition:all .8s cubic-bezier(.5,-0.3,.6,1)}
+@media (orientation:portrait){#travel video{object-fit:contain}}
+
+
+#goal{position:fixed;top:66px;left:50%;transform:translateX(-50%);z-index:59;max-width:min(680px,calc(100vw - 24px));padding:8px 14px;border-radius:12px;background:rgba(8,12,22,.78);border:1px solid rgba(243,198,107,.45);backdrop-filter:blur(10px);font-size:13.5px;line-height:1.35;color:#fff;text-align:center;pointer-events:none}
+#goal b{color:var(--gold,#f3c66b);font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;display:block;margin-bottom:2px}
+#goal.hidden{display:none}
+body:has(#goal:not(.hidden)) #toast{top:150px}
+.task{text-align:left;margin:0 0 18px;padding:14px 16px;border-radius:14px;background:rgba(243,198,107,.09);border:1px solid rgba(243,198,107,.4)}
+.task h5{margin:0 0 6px;color:var(--gold,#f3c66b);font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+.task ol{margin:0;padding-left:20px}.task li{margin:3px 0}
+.clues{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.clues span{padding:4px 10px;border-radius:99px;font-size:12.5px;border:1px solid rgba(255,255,255,.2);color:var(--muted,#aab)}
+.clues span.ok{border-color:#3ddc84;color:#3ddc84}
+@media (max-width:760px){#goal{top:60px;font-size:12.5px;left:10px;right:10px;transform:none;max-width:none}.back{top:118px}}
+
+
+
+/* ===== laptop / desktop: bigger, immersive rooms; look up/down with the mouse ===== */
+@media (min-width:761px) and (min-height:501px){
+  #stage .scene[data-room] .plate{
+    --W:max(min(100vw, calc((100dvh - 150px) * var(--ar))), min(74vw, 1180px));
+    --H:calc(var(--W) / var(--ar));
+    left:calc((100vw - var(--W)) / 2);
+    top:calc(60px + (100dvh - 132px - var(--H)) * var(--pany,.5));
+    transition:top .35s cubic-bezier(.2,.7,.2,1);
+    border-radius:16px; box-shadow:0 30px 90px rgba(0,0,0,.7)
+  }
+  #look-hint{position:fixed;right:22px;top:50%;transform:translateY(-50%);z-index:59;display:flex;flex-direction:column;align-items:center;gap:6px;color:rgba(255,255,255,.7);font:600 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;pointer-events:none;transition:opacity .6s}
+  #look-hint i{font-style:normal;font-size:18px}
+}
+
+
+@media (max-width:480px){
+  #hud{gap:6px;padding:10px 8px}
+  #hud .frag{min-width:30px!important;padding:4px 4px;font-size:11px}
+  #hud .frags{gap:4px}
+  #hud .hud-btn{padding:7px 8px;font-size:13px}
+  .timer{padding:5px 9px;font-size:19px}
+  #hud #hintBtn{font-size:0!important}
+}
+
+/* ===== phone layout v2 ===== */
+@media (max-width:760px) and (orientation:portrait){
+  #stage .scene[data-room] .plate{--H:calc(100dvh - 124px);--W:calc(var(--H) * var(--ar));top:56px;left:calc((100vw - var(--W)) * var(--panx,.5));border-radius:0;box-shadow:none}
+  #stage .scene[data-room] .plate.contain{--H:calc(100dvh - 124px)}
+  .bgblur{display:none}
+  .room-label{display:none}
+  #goal{top:56px;left:0;right:0;border-radius:0;border-width:0 0 1px;padding:6px 12px;font-size:12px;pointer-events:auto;cursor:pointer;text-align:left}
+  #goal b{display:inline;margin:0}
+  #goal .gd{display:none}
+  #goal.open .gd{display:block;margin-top:4px}
+  #goal::after{content:"▾";position:absolute;right:12px;top:6px;color:var(--gold,#f3c66b)}
+  #goal.open::after{content:"▴"}
+  body:has(#goal:not(.hidden)) #toast{top:104px}
+  .back{top:100px!important}
+  #pan-hint{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:59;background:rgba(0,0,0,.6);color:#fff;font-size:12.5px;padding:6px 12px;border-radius:99px;pointer-events:none;transition:opacity .6s}
+}
+@media (max-height:500px) and (orientation:landscape){
+  #stage .scene[data-room] .plate{--W:56vw;--H:calc(var(--W) / var(--ar));left:22vw;top:calc(44px + (100dvh - 90px - var(--H)) * var(--pany,.5));border-radius:10px}
+  .bgblur{display:none}
+  #hud{padding:6px 10px}
+  #goal{display:none!important}
+  .modal{padding:0}
+  .sheet{width:100%!important;max-height:100dvh;border-radius:0}
+  #pc .sheet{width:100vw!important;height:100dvh!important;border-radius:0}
+  .pc-side{width:150px}
+  .room-label{display:none}
+  #nav{bottom:6px}
+}
+@media (max-width:760px){
+  .modal{padding:0}
+  .sheet{width:100%!important;max-height:100dvh;border-radius:0;padding:20px 16px}
+  #pc .sheet{width:100vw!important;height:100dvh!important;border-radius:0}
+  .pc-top .ttl{font-size:12px}
+  .pc-top .dots{display:none}
+  .pc-body{flex-direction:column}
+  .pc-side{width:auto!important;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid #1e2740;padding:6px!important;gap:4px}
+  .pc-side button{flex:none;flex-direction:column;gap:2px;padding:6px 8px;font-size:10.5px;min-width:64px;align-items:center;text-align:center}
+  .pc-side button span.l{display:block!important}
+  .pc-side .ok{margin:0}
+  .pc-main{padding:14px!important}
+  .pc-main h3{font-size:20px}
+  .grid{font-size:12px}
+  .grid th,.grid td{padding:6px 8px;white-space:nowrap}
+  .cols{grid-template-columns:1fr!important}
+  .answer{flex-wrap:wrap}
+  .answer input{min-width:0!important;width:100%}
+  .answer .btn{width:100%}
+  .people{grid-template-columns:1fr 1fr!important}
+  .pin input{width:52px;height:58px}
+  .login{padding:14px}
+}
+
+/* phone + touch friendliness */
+@media (orientation:portrait){ #introVideo{object-fit:contain} }
+@media (pointer:coarse){
+  .hot{min-width:46px}
+  button,a,.hot{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+}
+@media (max-width:760px){
+  input,select,textarea{font-size:16px!important} /* stops iOS zooming into fields */
+  #nav{bottom:max(10px, env(safe-area-inset-bottom));max-width:calc(100vw - 12px);gap:2px;padding:4px}
+  #nav button{white-space:nowrap;font-size:11.5px!important;padding:10px 7px!important;letter-spacing:-.01em}
+  .back{top:64px;left:10px}
+  #stage .scene[data-room] .plate{--W:min(100vw, calc((100dvh - 130px) * var(--ar)))}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+<div class="bars"></div>
+<canvas id="snow"></canvas>
+
+<!-- ============ TITLE ============ -->
+<section id="title">
+  <div class="plate"><img class="bg" src="img/title-bg.jpg" alt=""></div>
+  <div class="vignette"></div>
+  <div class="title-card">
+    <div class="eyebrow">GXO Procurement · Christmas Edition</div>
+    <h1>The Lost <span>Order</span></h1>
+    <p>It's 24 December, 08:59. The order for Santa's sleigh has vanished from the system, and only one team can find it: GXO Procurement. Santa's drone is already on its way to you. Explore the building, crack the clues and release the order. You have 20 minutes to save Christmas.</p>
+    <form class="field" id="startForm">
+      <label for="teamName" class="hidden">Team name</label>
+      <input id="teamName" maxlength="32" placeholder="Team name (e.g. The Procurement Elves)" autocomplete="off">
+      <input id="teamCode" maxlength="20" placeholder="Team code (from your invitation)" autocomplete="off" autocapitalize="characters">
+      <button class="btn" type="submit">Start the mission ▸</button>
+    </form>
+    <div class="resume hidden" id="resumeBox">You have a game in progress. <button type="button" id="resumeBtn">Continue where you left off</button></div>
+    <div class="meta"><span>⏱ <b>20 min</b></span><span>🧩 <b>4 puzzles + 1 code</b></span><span>👥 <b>2–6 players</b></span><span>🔊 sound on</span></div>
+  </div>
+</section>
+
+<!-- ============ STAGE ============ -->
+<main id="stage" aria-live="polite">
+  <!-- Intro scenes -->
+  <div class="scene" id="s-ext">
+    <div class="plate" style="--ar:.75;--fx:.5;--fy:.62;--ox:50%;--oy:70%"><img class="bg" src="img/n-ext.jpg" alt="The GXO building in winter"></div>
+    <div class="tint-night"></div><div class="vignette"></div>
+  </div>
+  <div class="scene" id="s-lobby">
+    <div class="plate" id="lobbyPlate" style="--ar:1.425;--fx:.5;--fy:.5;--ox:92%;--oy:60%"><img class="bg" src="img/receptie.jpg" alt="The reception lobby"></div>
+    <div class="warm" style="background:radial-gradient(40% 60% at 100% 60%,rgba(255,180,80,.35),transparent 70%)"></div><div class="vignette"></div>
+  </div>
+  <div class="scene" id="s-tree">
+    <div class="plate" style="--ar:.812;--fx:.5;--fy:.35"><img class="bg" src="img/brad.jpg" alt="Close-up of the Christmas tree in reception, full of red and gold baubles"></div>
+    <div class="warm"></div><div class="vignette"></div><svg class="sparkles" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></svg>
+  </div>
+  <div class="scene" id="s-atrium">
+    <div class="plate" id="atriumPlate" style="--ar:.75;--fx:.5;--fy:1"><img class="bg" src="img/atrium.jpg" alt="The glass atrium"></div>
+    <div class="vignette"></div>
+  </div>
+  <div class="scene" id="s-door">
+    <div class="plate" style="--ar:.75;--fx:.5;--fy:.3">
+      <img class="bg" src="img/usa-etaj3.jpg" alt="The 3rd floor door">
+      <div class="door-glow"></div>
+      <div class="reader-led" style="left:50.8%;top:37.2%"></div>
+      <div class="badge" id="badge" style="left:62%;top:46%"></div>
+    </div>
+    <div class="vignette"></div>
+  </div>
+  <div class="scene" id="s-office">
+    <div class="plate" id="officePlate" style="--ar:.75;--fx:.5;--fy:.3;--ox:91%;--oy:30%">
+      <img class="bg" src="img/open-space.jpg" alt="Open space Procurement">
+    </div>
+    <svg class="garland" viewBox="0 0 1000 120" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <div class="vignette"></div>
+  </div>
+
+  <!-- Game rooms -->
+  <div class="scene" id="r-office" data-room="office">
+    <img class="bgblur" src="img/n-office.jpg" alt="">
+    <div class="plate" style="--ar:.75">
+      <img class="bg" src="img/n-office.jpg" alt="The Procurement open space">
+      <button class="hot big glow" data-act="pc" style="left:50.5%;top:66%" aria-label="Santa's computer"></button>
+      <div class="prop-postit" style="left:33%;top:73%"></div>
+      <button class="hot" data-act="officeDesk" style="left:33%;top:73%" aria-label="A note on the desk"></button>
+      <button class="hot" data-act="bigScreen" style="left:12%;top:56%" aria-label="The big screen"></button>
+      <button class="hot" data-act="officePlant" style="left:14%;top:86%" aria-label="The plant"></button>
+    </div>
+    <svg class="garland" viewBox="0 0 1000 120" preserveAspectRatio="none" aria-hidden="true"></svg>
+  </div>
+  <div class="scene" id="r-lobby" data-room="lobby">
+    <img class="bgblur" src="img/n-recep.jpg" alt="">
+    <div class="plate" style="--ar:.75">
+      <img class="bg" src="img/n-recep.jpg" alt="The reception, with the Christmas tree on the right">
+      <button class="hot big glow" data-act="toTree" style="left:70%;top:52%" aria-label="The Christmas tree"></button>
+      <button class="hot" data-act="desk" style="left:27%;top:64%" aria-label="The reception desk"></button>
+      <button class="hot" data-act="gates" style="left:57%;top:66%" aria-label="The security gates"></button>
+    </div>
+  </div>
+  <div class="scene" id="r-tree" data-room="tree">
+    <img class="bgblur" src="img/n-tree.jpg" alt="">
+    <button class="btn ghost back" data-act="toLobby">← Back to reception</button>
+    <div class="plate contain" style="--ar:.75">
+      <img class="bg" src="img/n-tree.jpg" alt="Close-up of the Christmas tree in reception, full of red and gold baubles">
+    </div>
+  </div>
+  <div class="scene" id="r-atrium" data-room="atrium">
+    <img class="bgblur" src="img/n-atrium.jpg" alt="">
+    <div class="plate" style="--ar:.75">
+      <img class="bg" src="img/n-atrium.jpg" alt="The atrium and the staircase">
+      <div class="prop-paper" style="left:24%;top:90%"></div>
+      <button class="hot" data-act="aviz" style="left:24%;top:90%" aria-label="A piece of paper on the floor"></button>
+      <button class="hot" data-act="atriumRail" style="left:20%;top:30%" aria-label="The staircase"></button>
+    </div>
+  </div>
+  <div class="scene" id="r-door" data-room="door">
+    <img class="bgblur" src="img/n-door.jpg" alt="">
+    <div class="plate" style="--ar:.75">
+      <img class="bg" src="img/n-door.jpg" alt="The GXO lobby on floor 3">
+      <button class="hot" data-act="poster" style="left:28.5%;top:41%" aria-label="The Prevent Tailgating poster"></button>
+      <button class="hot" data-act="reader" style="left:37%;top:48%" aria-label="The badge reader"></button>
+      <button class="hot" data-act="logo" style="left:42%;top:44%" aria-label="The GXO logo"></button>
+      <button class="hot" data-act="benefits" style="left:93%;top:45%" aria-label="The benefits stand"></button>
+    </div>
+    <svg class="garland" viewBox="0 0 1000 120" preserveAspectRatio="none" aria-hidden="true"></svg>
+  </div>
+</main>
+
+<div id="travel" aria-hidden="true"><video id="travelVid" muted playsinline preload="none"></video><div class="tlabel" id="tlabel"></div></div>
+<video id="introVideo" playsinline preload="auto" src="intro.mp4"></video>
+<div id="fx"></div>
+<div class="caption" id="caption"><div class="time"></div><div class="big"></div></div>
+<div class="floor-counter" id="floor"><small>FLOOR</small><span>1</span></div>
+<button class="skip hidden" id="skip">Skip intro ⏭</button>
+
+<div id="boot"><div class="boot-inner">
+  <div class="boot-log" id="bootLog"></div>
+  <div class="boot-title" id="bootTitle">Procurement team, you have <em>20 minutes</em> to save Christmas!</div>
+  <div style="margin-top:28px"><button class="btn gold hidden" id="takeover">Take control ▸</button></div>
+</div></div>
+
+<!-- HUD -->
+<header id="hud" class="hidden">
+  <div class="team"><small>Team</small><span id="hudTeam">—</span></div>
+  <div class="frags" aria-label="Code fragments found">
+    <div class="frag" id="f1">?</div><div class="frag" id="f2">?</div><div class="frag" id="f3">?</div>
+  </div>
+  <div class="timer" id="timer" role="timer">60:00</div>
+  <button class="hud-btn" id="hintBtn" title="Each hint costs 1 minute">💡 Hint</button>
+  <button class="hud-btn" id="bagBtn" title="Backpack: things you picked up" aria-label="Backpack">🎒<b id="bagN" hidden>0</b></button>
+  <button class="hud-btn" id="showHot" title="Show clickable areas">👁</button>
+  <button class="hud-btn" id="soundBtn" title="Sound">🔊</button>
+</header>
+<nav id="nav" class="hidden" aria-label="Rooms">
+  <button data-go="office">💻 Procurement</button>
+  <button data-go="door">🚪 GXO lobby</button>
+  <button data-go="atrium">🏢 Atrium</button>
+  <button data-go="lobby">🎄 Reception</button>
+</nav>
+<div class="room-label hidden" id="roomLabel"></div>
+<div id="goal" class="hidden" role="status"></div>
+<div id="toast" role="status"></div>
+
+<!-- Generic modal -->
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="sheet"><button class="close" data-close aria-label="Close">×</button><div id="modalBody"></div></div></div>
+
+<!-- PC -->
+<div class="modal" id="pc" role="dialog" aria-modal="true" aria-label="Computer"><div class="sheet">
+  <div class="pc-top"><div class="dots"><i></i><i></i><i></i></div><div class="ttl">Workstation · Procurement · Floor 3</div><button class="hud-btn" id="pcHint" style="margin-left:auto">💡 Hint</button><button class="close" data-close aria-label="Close">×</button></div>
+  <div class="pc-body">
+    <aside class="pc-side" id="pcSide"></aside>
+    <section class="pc-main" id="pcMain"></section>
+  </div>
+</div></div>
+
+<!-- END -->
+<section id="end"><div class="title-card">
+  <div class="eyebrow" id="endEyebrow">Mission accomplished</div>
+  <h1 id="endTitle">Christmas is <span>saved!</span></h1>
+  <p id="endText"></p>
+  <div class="stats"><div id="stTime">--:--<small>Time used</small></div><div id="stHints">0<small>Hints</small></div></div>
+  <button class="btn ghost" id="again">Play again</button>
+</div></section>
+
+<template id="droneTpl">
+<svg viewBox="0 0 220 140" aria-hidden="true">
+  <g class="hover">
+    <g class="parcel"><line x1="110" y1="78" x2="110" y2="100" stroke="#ddd" stroke-width="2"/><rect x="88" y="98" width="44" height="34" rx="4" fill="#c8261d"/><rect x="106" y="98" width="8" height="34" fill="#f3c66b"/><rect x="88" y="111" width="44" height="7" fill="#f3c66b"/><path d="M110 98c-10-14-22-6-12 0M110 98c10-14 22-6 12 0" stroke="#f3c66b" stroke-width="4" fill="none"/></g>
+    <path d="M40 40 L95 60 M180 40 L125 60" stroke="#20242e" stroke-width="7" stroke-linecap="round"/>
+    <rect x="34" y="30" width="12" height="16" rx="3" fill="#20242e"/><rect x="174" y="30" width="12" height="16" rx="3" fill="#20242e"/>
+    <ellipse class="rotor" cx="40" cy="28" rx="36" ry="5" fill="rgba(220,230,255,.55)"/>
+    <ellipse class="rotor" cx="180" cy="28" rx="36" ry="5" fill="rgba(220,230,255,.55)"/>
+    <path d="M78 54 Q110 38 142 54 L150 72 Q110 86 70 72 Z" fill="#ff3b2f"/>
+    <path d="M84 56 Q110 44 136 56" stroke="rgba(255,255,255,.45)" stroke-width="3" fill="none"/>
+    <text x="110" y="70" text-anchor="middle" font-family="Inter,Arial" font-weight="800" font-size="13" fill="#fff">GXO</text>
+    <rect x="101" y="76" width="18" height="10" rx="3" fill="#20242e"/><circle cx="110" cy="84" r="6" fill="#111"/><circle cx="110" cy="84" r="2.5" fill="#4aa3ff"/>
+    <circle class="led" cx="74" cy="66" r="3" fill="#3ddc84"/><circle class="led" cx="146" cy="66" r="3" fill="#ff4136"/>
+  </g>
+</svg>
+</template>
+
+<script>
+(()=>{
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const hx=t=>{let h=0x811c9dc5;for(const b of new TextEncoder().encode(t)){h^=b;h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,"0")};
+const KEY="gxo-escape-en-v2", TOTAL=20*60, HINT_COST=60;
+const norm=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+
+/* ================= STATE ================= */
+const fresh=()=>({team:"",phase:"title",remaining:TOTAL,hints:0,room:"office",solved:{},digits:{},seen:{},hintIdx:{},finishedAt:null});
+let S=load()||fresh();
+function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+/* ================= AUDIO ================= */
+let AC=null, muted=false;
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}return AC}
+function tone(f,d=.15,type="sine",v=.08,when=0){const a=ac();if(!a||muted)return;const t=a.currentTime+when,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.02)}
+const sfx={
+  ok(){[784,988,1175].forEach((f,i)=>tone(f,.22,"triangle",.07,i*.09))},
+  bad(){tone(196,.25,"sawtooth",.05);tone(165,.3,"sawtooth",.05,.12)},
+  bip(){tone(1320,.12,"square",.04)},
+  click(){tone(660,.05,"triangle",.04)},
+  bell(){[1568,2093,2637].forEach((f,i)=>tone(f,1.2,"sine",.05,i*.02))},
+  jingle(){const n=[659,659,659,0,659,659,659,0,659,784,523,587,659];n.forEach((f,i)=>f&&tone(f,.25,"triangle",.06,i*.16))},
+  whoosh(){const a=ac();if(!a||muted)return;const b=a.createBuffer(1,a.sampleRate*.6,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();f.type="bandpass";f.frequency.value=900;g.gain.value=.12;s.buffer=b;s.connect(f).connect(g).connect(a.destination);s.start()},
+};
+let droneHum=null;
+function hum(on){const a=ac();if(!a)return;if(on&&!droneHum&&!muted){const o=a.createOscillator(),o2=a.createOscillator(),g=a.createGain();o.type="sawtooth";o.frequency.value=118;o2.type="sawtooth";o2.frequency.value=121;g.gain.value=.012;o.connect(g);o2.connect(g);g.connect(a.destination);o.start();o2.start();droneHum={o,o2,g}}else if(!on&&droneHum){const{o,o2,g}=droneHum;g.gain.setTargetAtTime(0,a.currentTime,.2);setTimeout(()=>{o.stop();o2.stop()},600);droneHum=null}}
+
+/* ================= SNOW ================= */
+const cv=$("#snow"),cx=cv.getContext("2d");let flakes=[],snowLevel=0,snowTarget=0;
+function resize(){cv.width=innerWidth*devicePixelRatio;cv.height=innerHeight*devicePixelRatio}
+addEventListener("resize",resize);resize();
+for(let i=0;i<260;i++)flakes.push({x:Math.random(),y:Math.random(),r:Math.random()*2.4+.6,s:Math.random()*.6+.25,w:Math.random()*Math.PI*2});
+function snowLoop(){snowLevel+=(snowTarget-snowLevel)*.03;cx.clearRect(0,0,cv.width,cv.height);const n=Math.floor(flakes.length*snowLevel);const W=cv.width,H=cv.height,d=devicePixelRatio;cx.fillStyle="rgba(255,255,255,.9)";for(let i=0;i<n;i++){const f=flakes[i];f.y+=f.s*.0016;f.w+=.01;f.x+=Math.sin(f.w)*.0006;if(f.y>1.02){f.y=-.02;f.x=Math.random()}cx.globalAlpha=.35+f.r/4;cx.beginPath();cx.arc(f.x*W,f.y*H,f.r*d,0,7);cx.fill()}cx.globalAlpha=1;requestAnimationFrame(snowLoop)}
+snowLoop();
+
+/* ================= GARLANDS & SPARKLES ================= */
+function garland(svg){let h="";const swags=5;for(let i=0;i<swags;i++){const x0=i*200,x1=x0+200;h+=`<path d="M${x0} 0 Q${x0+100} 90 ${x1} 0" stroke="#1f5a2c" stroke-width="16" fill="none" stroke-linecap="round"/><path d="M${x0} 0 Q${x0+100} 90 ${x1} 0" stroke="#2f7a3d" stroke-width="7" fill="none" stroke-dasharray="3 9"/>`;for(let k=1;k<10;k++){const t=k/10,x=(1-t)*(1-t)*x0+2*(1-t)*t*(x0+100)+t*t*x1,y=2*(1-t)*t*90;const c=["#ffd36b","#ff4b3e","#fff2c4","#ff4b3e"][k%4];h+=`<circle class="twinkle" style="animation-delay:${(Math.random()*1.6).toFixed(2)}s" cx="${x.toFixed(1)}" cy="${(y+4).toFixed(1)}" r="4" fill="${c}" /><circle cx="${x.toFixed(1)}" cy="${(y+4).toFixed(1)}" r="10" fill="${c}" opacity=".18"/>`}h+=`<circle cx="${x0+100}" cy="52" r="10" fill="#c8261d"/><circle cx="${x0+97}" cy="49" r="3" fill="#fff" opacity=".6"/>`}svg.innerHTML=h}
+$$(".garland").forEach(garland);
+(function sparkles(){const s=$(".sparkles");let h="";for(let i=0;i<70;i++){const x=25+Math.random()*50,y=10+Math.random()*80;h+=`<circle class="twinkle" style="animation-delay:${(Math.random()*1.6).toFixed(2)}s;animation-duration:${(1+Math.random()*1.5).toFixed(2)}s" cx="${x}%" cy="${y}%" r="${(Math.random()*1.8+.6).toFixed(1)}" fill="#ffe3a0"/>`}s.innerHTML=h})();
+
+/* ================= HELPERS ================= */
+let skipping=false;const waiters=new Set();
+const sleep=ms=>new Promise(r=>{if(skipping)return r();const t=setTimeout(()=>{waiters.delete(w);r()},ms);const w=()=>{clearTimeout(t);r()};waiters.add(w)});
+function skipAll(){skipping=true;waiters.forEach(w=>w());waiters.clear()}
+function show(id){$$(".scene").forEach(s=>s.classList.toggle("on",s.id===id))}
+function caption(time,big){const c=$("#caption");c.classList.remove("show");setTimeout(()=>{c.querySelector(".time").textContent=time||"";c.querySelector(".big").textContent=big||"";if(time||big)c.classList.add("show")},350)}
+let toastT;function toast(html,ms=3800){const t=$("#toast");t.innerHTML=html;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),ms)}
+function makeDrone(){const d=document.createElement("div");d.className="drone";d.appendChild($("#droneTpl").content.cloneNode(true));$("#fx").appendChild(d);return d}
+function fly(el,frames,ms,easing="ease-in-out"){if(skipping)return Promise.resolve();const a=el.animate(frames,{duration:ms,easing,fill:"forwards"});return new Promise(r=>{a.onfinish=r;const w=()=>{a.finish();r()};waiters.add(w)})}
+function vp(sel,x,y){const r=$(sel).getBoundingClientRect();return[(r.left+r.width*x/100)/innerWidth*100,(r.top+r.height*y/100)/innerHeight*100]}
+const P=(x,y,s=1,r=0)=>({transform:`translate(calc(${x}vw - 50%),calc(${y}vh - 50%)) scale(${s}) rotate(${r}deg)`});
+function burst(x,y){for(let i=0;i<22;i++){const f=document.createElement("div");f.className="flake-burst";$("#fx").appendChild(f);const a=Math.random()*Math.PI*2,d=40+Math.random()*90;f.animate([{transform:`translate(${x}vw,${y}vh)`,opacity:1},{transform:`translate(calc(${x}vw + ${Math.cos(a)*d}px),calc(${y}vh + ${Math.sin(a)*d+60}px))`,opacity:0}],{duration:900+Math.random()*500,easing:"ease-out",fill:"forwards"}).onfinish=()=>f.remove()}}
+
+/* ================= INTRO ================= */
+async function intro(){
+  const v=$("#introVideo");
+  try{
+    skipping=false;$("#skip").classList.remove("hidden");v.muted=muted;v.currentTime=0;
+    await v.play();v.classList.add("on");
+    await new Promise(r=>{v.onended=r;waiters.add(r)});
+    v.pause();v.classList.remove("on");skipping=true;bootScreen();return;
+  }catch(e){v.classList.remove("on")}
+  return animatedIntro();
+}
+async function animatedIntro(){
+  skipping=false;document.body.classList.add("cine");$("#skip").classList.remove("hidden");
+  const D=makeDrone();hum(true);
+  // 1. Exterior
+  show("s-ext");snowTarget=1;
+  const ext=$("#s-ext .plate");ext.animate([{transform:"scale(1)"},{transform:"scale(1.45)"}],{duration:9000,easing:"ease-in",fill:"forwards"});
+  fly(D,[P(50,120,1.4),P(48,62,.9,-4),P(46,44,.35,0)],8000,"cubic-bezier(.3,.1,.3,1)");
+  await sleep(1400);caption("GXO · 08:59","A critical order has gone missing.");
+  await sleep(6400);caption();
+  // 2. Lobby -> tree
+  show("s-lobby");snowTarget=.25;
+  $("#lobbyPlate").animate([{transform:"scale(1)"},{transform:"scale(1.35)"}],{duration:5200,easing:"ease-in-out",fill:"forwards"});
+  await fly(D,[P(50,110,1.6),P(48,55,1.1)],1500,"ease-out");
+  if(!skipping){sfx.whoosh();burst(48,55);D.animate([{transform:P(48,55,1.1,-12).transform},{transform:P(48,55,1.1,12).transform},{transform:P(48,55,1.1,-8).transform},{transform:P(48,55,1.1,6).transform},{transform:P(48,55,1.1,0).transform}],{duration:700,fill:"forwards"})}
+  caption("Reception · 08:59","Shake off the snow. Now… where's that tree?");
+  await sleep(1300);
+  await fly(D,[P(48,55,1.1),P(80,52,.9,12),P(110,55,.8,15)],1800,"ease-in");
+  caption();
+  show("s-tree");
+  await fly(D,[P(-10,40,.8),P(50,30,1)],1400,"ease-out");
+  caption("Reception","The tree spotted us first…");
+  const orbit=[];for(let i=0;i<=24;i++){const a=-Math.PI/2+i/24*Math.PI*2;orbit.push(P(50+Math.cos(a)*24,52+Math.sin(a)*30,.75+.3*Math.sin(a),Math.cos(a)*-10))}
+  await fly(D,orbit,4200,"linear");
+  caption();
+  // 2b. Atrium climb
+  show("s-atrium");const ap=$("#atriumPlate");
+  const dy=Math.max(0,ap.offsetHeight-innerHeight);ap.animate([{transform:"translateY(0)"},{transform:`translateY(${dy}px)`}],{duration:5200,easing:"ease-in-out",fill:"forwards"});
+  fly(D,[P(50,85,1),P(50,45,.9)],5200);
+  const fl=$("#floor");fl.style.opacity=1;
+  for(const n of[1,2,3]){fl.querySelector("span").textContent=n;if(!skipping)sfx.bip();await sleep(1600)}
+  fl.style.opacity=0;
+  // 3. Door
+  show("s-door");snowTarget=0;
+  const [rx,ry]=vp("#s-door .plate",50.8,37.2),[dx,dy2]=vp("#s-door .plate",22,30);
+  await fly(D,[P(95,30,.8),P(rx+22,ry-12,.8)],1200);
+  caption("Floor 3","Authorised staff only. In theory.");
+  const badge=$("#badge");
+  await fly(badge,[{opacity:0,transform:"translate(200%,30%) rotate(18deg)"},{opacity:1,transform:"translate(0,0) rotate(4deg)"},{opacity:1,transform:"translate(-250%,-170%) rotate(0deg)"}],1500,"ease-out");
+  if(!skipping){sfx.bip();$("#s-door .reader-led").classList.add("ok");$("#s-door .door-glow").classList.add("on")}
+  await sleep(500);
+  fly(badge,[{opacity:1,transform:"translate(-250%,-170%)"},{opacity:0,transform:"translate(40%,60%)"}],700);
+  if(!skipping)sfx.whoosh();await fly(D,[P(rx+22,ry-12,.8),P((rx+dx)/2,dy2,.6,-15),P(dx,dy2,.15,0)],900,"ease-in");
+  caption("","Prevent Tailgating… almost. 😉");
+  await sleep(1800);caption();
+  // 4. Open space
+  show("s-office");
+  const [mx,my]=vp("#officePlate",91.5,30);
+  await fly(D,[P(-10,45,1.1),P(30,40,.9),P(mx-18,my+4,.7),P(mx-7,my,.55)],3400);
+  caption("Procurement · Open space","Only one computer is still on.");
+  await sleep(1800);caption();
+  const op=$("#officePlate");
+  fly(op,[{transform:"scale(1)"},{transform:"scale(3.2)"}],1600,"ease-in");
+  await fly(D,[P(mx-7,my,.55),P(mx,my,2.4,0)],1600,"ease-in");
+  D.remove();hum(false);
+  // monitor boot
+  await bootScreen();
+}
+async function bootScreen(){
+  const b=$("#boot"),log=$("#bootLog"),t=$("#bootTitle");b.classList.add("on");document.body.classList.remove("cine");
+  $("#skip").classList.add("hidden");
+  const lines=["> connecting to the procurement system… OK","> searching for critical order… ERROR","> status: order NO LONGER IN the report","> customer delivery deadline: 24 December","> starting emergency protocol 🎄"];
+  log.textContent="";
+  if(!skipping){for(const l of lines){log.textContent+=l+"\n";sfx.click();await new Promise(r=>setTimeout(r,520))}}
+  else log.textContent=lines.join("\n");
+  t.classList.add("show");sfx.bell();
+  $("#takeover").classList.remove("hidden");$("#takeover").focus();
+}
+$("#skip").onclick=()=>{skipAll();$("#skip").classList.add("hidden")};
+$("#takeover").onclick=()=>{$("#boot").classList.remove("on");startGame()};
+
+/* ================= GAME ================= */
+const ROOMS={office:{id:"r-office",name:"Procurement",sub:"Floor 3 · where everything starts"},door:{id:"r-door",name:"GXO lobby",sub:"Floor 3 · badge access"},atrium:{id:"r-atrium",name:"The atrium",sub:"Stairs to floor 3"},lobby:{id:"r-lobby",name:"Reception",sub:"Ground floor · main entrance"},tree:{id:"r-tree",name:"The Christmas tree",sub:"Reception · corner opposite the desk"}};
+let tick=null;
+function startGame(){
+  S.phase="game";save();
+  $("#title").classList.add("hidden");
+  ["#hud","#nav","#roomLabel"].forEach(s=>$(s).classList.remove("hidden"));
+  $("#hudTeam").textContent=S.team||"Nameless team";
+  go(S.room||"office");renderFrags();renderTimer();
+  clearInterval(tick);tick=setInterval(()=>{if(S.phase!=="game")return;S.remaining--;renderTimer();if(S.remaining%5===0)save();if(S.remaining<=0)timeUp()},1000);
+  if(!S.seen.welcome){S.seen.welcome=1;save();setTimeout(()=>toast("Tip: click on things to inspect them. 👁 shows everything you can click.",4500),1200)}
+}
+function renderTimer(){const r=Math.max(0,S.remaining),m=String(Math.floor(r/60)).padStart(2,"0"),s=String(r%60).padStart(2,"0");const t=$("#timer");t.textContent=`${m}:${s}`;t.classList.toggle("warn",r<300)}
+function renderFrags(){const F={p2:["#f1","JIN"],p3:["#f2","GLE"],p4:["#f3","BELLS"]};for(const k in F){const [sel,txt]=F[k],el=$(sel);el.textContent=S.solved[k]?txt:"?";el.classList.toggle("got",!!S.solved[k])}}
+function go(room){S.room=room;save();show(ROOMS[room].id);$$("#nav button").forEach(b=>b.setAttribute("aria-current",b.dataset.go===room||(room==="tree"&&b.dataset.go==="lobby")));$("#roomLabel").innerHTML=`<small>${ROOMS[room].sub}</small>${ROOMS[room].name}`;snowTarget=0;sfx.click()}
+$$("#nav button").forEach(b=>b.onclick=()=>go(b.dataset.go));
+$("#showHot").onclick=()=>document.body.classList.toggle("hints-visible");
+$("#soundBtn").onclick=()=>{muted=!muted;$("#soundBtn").textContent=muted?"🔇":"🔊";if(muted)hum(false)};
+
+/* --- Tree baubles (PIN 2412) --- */
+const BAUBLES=[
+  {x:88.6,y:28.9,t:"Digit <b>1</b> of 4: <b>2</b>",d:1},
+  {x:22.4,y:50.4,t:"A golden bauble shining brighter than the rest… The tag says: <b>“Digit 2 of 4: 4”</b>",d:2,glow:1},
+  {x:32.2,y:64.6,t:"Digit <b>3</b> of 4: <b>1</b>",d:3},
+  {x:74.7,y:65.8,t:"Digit <b>4</b> of 4: <b>2</b>",d:4},
+  {x:74.8,y:35.4,t:"The biggest bauble on the tree. You can see your whole team in it. No digit, though. 🙈"},
+  {x:63.6,y:48.8,t:"Just a pretty bauble. ✨"},
+  {x:37,y:41.7,t:"The bauble reads: “Delivered on time since 2019”. Respect."},
+  {x:20,y:82.9,t:"A golden bauble. Your reflection looks stressed. The clock is ticking…"},
+  {x:43,y:70.6,t:"A deep red bauble. No secret messages. Or…? No. Really, no."},
+];
+(function(){const plate=$("#r-tree .plate");BAUBLES.forEach((b,i)=>{const e=document.createElement("button");e.className="hot"+(b.glow?" glow":"");e.style.left=b.x+"%";e.style.top=b.y+"%";e.setAttribute("aria-label","Tree bauble");e.onclick=()=>{sfx.bell();toast("🎄 "+b.t,5000);if(b.d){S.digits[b.d]=1;save();e.classList.add("found")}};plate.appendChild(e)})})();
+
+/* --- Room objects --- */
+const ACTS={
+  pc(){openPC()},
+  toTree(){go("tree")},
+  toLobby(){go("lobby")},
+  desk(){toast("A garland on the reception desk, and a sign: “All visitors must sign in. Yes, drones too.” 🛸")},
+  gates(){toast("The security gates beep politely. Something flew over them at 08:59 this morning…")},
+  bigScreen(){toast("“A culture of full potential.” Today, the full potential of Christmas depends on you. 🎄")},
+  benefits(){toast("“All your benefits, all your discounts.” No clue about the order… but there's a free candy cane. 🍭")},
+  officePlant(){toast("In the pot you find… a supplier's pen and a sweet. Nothing useful. 🍬")},
+  officeDesk(){modal(`<h2>A note on the desk</h2><div class="note">If you're trying to get into my computer: the PIN is written on the <u>baubles</u> of the tree in reception. Only 4 of them are numbered. 🎄<br><br>— M.</div>`)},
+  aviz(){S.seen.aviz=1;save();modal(`<h2>A lost delivery note</h2><p>One of Santa's elves must have dropped it on the way in. It's torn in half.</p><div class="paper"><h4>DELIVERY NOTE · COPY</h4>End customer: <b>North Pole Workshop · Santa's sleigh</b><br>Category: <b>Packaging</b><br>Delivery date: <b>24 Dec 2026</b><br>Pick-up: dock 4 · by sleigh 🦌<br>Order no.: 45000<span class="torn">▒▒▒▒▒ (torn)</span></div>`)},
+  atriumRail(){toast("The stairs lead up to floor 3. And there's a piece of paper on the floor by the gates… 👀")},
+  poster(){S.seen.poster=1;save();modal(`<div class="poster"><div class="bar"></div><h3>Prevent Tailgating</h3><p style="color:#333;margin:0">Don't let anyone follow you in without a badge. Not even drones. 🙂</p><div class="pen">P.S. from Compliance: any <b>new</b> supplier (onboarded less than 6 months ago) also needs our approval, whatever the value!</div></div>`)},
+  reader(){sfx.bip();toast(S.solved.p4?"The reader blinks green. All approvals are in. Go to the computer to release the order!":"The reader blinks red. Your badge is fine, but the order is still blocked.")},
+  logo(){toast("The logo glows. Someone tucked a note behind it: “Put the fragments in the order you find them.”")},
+};
+document.addEventListener("click",e=>{const h=e.target.closest("[data-act]");if(h){ACTS[h.dataset.act]();}});
+
+/* --- Modal --- */
+let lastFocus=null;
+function modal(html){lastFocus=document.activeElement;$("#modalBody").innerHTML=html;$("#modal").classList.add("on");$("#modal .close").focus()}
+function closeModals(){$$(".modal").forEach(m=>m.classList.remove("on"));lastFocus&&lastFocus.focus&&lastFocus.focus()}
+document.addEventListener("click",e=>{const c=e.target.closest("[data-close]");if(c){c.closest(".modal").classList.remove("on");return}if(e.target.classList.contains("modal"))e.target.classList.remove("on")});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){const m=$("#modal.on")||$("#pc.on");m&&m.classList.remove("on")}});
+
+/* ================= PC & PUZZLES ================= */
+const APPS=[
+  {k:"p1",ico:"🔒",l:"Sign in"},
+  {k:"p2",ico:"📨",l:"Inbox & Orders",need:"p1"},
+  {k:"p3",ico:"🧾",l:"3-way match",need:"p2"},
+  {k:"p4",ico:"✅",l:"Approvals",need:"p3"},
+  {k:"p5",ico:"🚚",l:"Release order",need:"p4"},
+];
+let pcApp=null;
+function openPC(){lastFocus=document.activeElement;$("#pc").classList.add("on");pcApp=pcApp||(S.solved.p1?firstOpen():"p1");renderPC()}
+function firstOpen(){for(const a of APPS)if(!S.solved[a.k])return a.k;return"p5"}
+function renderPC(){
+  $("#pcSide").innerHTML=APPS.map(a=>{const locked=a.need&&!S.solved[a.need];const dis=(a.k!=="p1"&&!S.solved.p1)||locked;return `<button data-app="${a.k}" ${dis?"disabled":""} aria-current="${pcApp===a.k}"><span>${dis?"🔒":a.ico}</span><span class="l">${a.l}</span>${S.solved[a.k]?'<span class="ok">✔</span>':""}</button>`}).join("");
+  $$("#pcSide button").forEach(b=>b.onclick=()=>{pcApp=b.dataset.app;sfx.click();renderPC()});
+  $("#pcMain").innerHTML="";$("#pcMain").style.padding="";VIEWS[pcApp]($("#pcMain"));
+}
+function reward(code,msg){return `<div class="reward">${msg}<br>Code fragment unlocked: <b>${code}</b></div>`}
+function solve(k){if(S.solved[k])return;S.solved[k]=1;save();sfx.ok();renderFrags()}
+
+const PO=[
+  ["4500017734","Northern Pack Ltd","UK","Packaging",52300,"22 Dec 2026","Blocked"],
+  ["4500018021","NordFolie GmbH","DE","Packaging",48900,"24 Dec 2026","Blocked"],
+  ["4500018112","Holly & Co Packaging Ltd","UK","Packaging",48750,"24 Dec 2026","Blocked"],
+  ["4500018240","Oakfield Pallets Ltd","UK","Pallets",41200,"24 Dec 2026","Approved"],
+  ["4500018301","Holly & Co Packaging Ltd","UK","Packaging",12480,"24 Dec 2026","Blocked"],
+  ["4500018356","Iberia Labels SL","ES","Labels",44000,"16 Dec 2026","Blocked"],
+  ["4500018399","Pennine Logistics Ltd","UK","Transport",46100,"24 Dec 2026","Blocked"],
+  ["4500018415","Northern Pack Ltd","UK","Packaging",39900,"24 Dec 2026","Blocked"],
+];
+const eur=n=>"€"+n.toLocaleString("en-GB",{minimumFractionDigits:2,maximumFractionDigits:3});
+const eur0=n=>"€"+n.toLocaleString("en-GB");
+
+const VIEWS={
+  p1(m){
+    if(S.solved.p1){m.innerHTML=`<div class="desktop-home"><div><div style="font-size:54px">👋</div><h3>Welcome back, Megan</h3><p class="sub">Pick an app on the left.</p></div></div>`;return}
+    m.style.padding=0;
+    m.innerHTML=`<div class="login"><div><div class="avatar">M</div><h3>Megan · Senior Buyer</h3><p class="sub">Enter your 4-digit PIN</p><form id="pinF"><div class="pin">${[0,1,2,3].map(i=>`<input inputmode="numeric" maxlength="1" aria-label="Digit ${i+1}">`).join("")}</div><button class="btn" type="submit">Unlock</button></form><div class="feedback" id="fb"></div><p class="sub" style="margin-top:20px">🟨 Sticky note on the monitor: <i>“My PIN? Read the note on my desk.”</i></p></div></div>`;
+    const ins=[...m.querySelectorAll(".pin input")];ins[0].focus();
+    ins.forEach((x,i)=>{x.oninput=()=>{x.value=x.value.replace(/\D/g,"");if(x.value&&ins[i+1])ins[i+1].focus()};x.onkeydown=e=>{if(e.key==="Backspace"&&!x.value&&ins[i-1])ins[i-1].focus()}});
+    m.querySelector("#pinF").onsubmit=e=>{e.preventDefault();const v=ins.map(x=>x.value).join("");if(hx(v)==="8e91237c"){solve("p1");m.style.padding="";pcApp="p2";toast("🔓 Computer unlocked! (24.12, of course)");renderPC()}else{sfx.bad();const p=m.querySelector(".pin");p.classList.remove("shake");void p.offsetWidth;p.classList.add("shake");m.querySelector("#fb").className="feedback bad";m.querySelector("#fb").textContent="Wrong PIN. Try again…";ins.forEach(x=>x.value="");ins[0].focus()}};
+  },
+  p2(m){
+    m.innerHTML=`<h3>Inbox</h3><p class="sub">1 new message · urgent</p>
+    <div class="mail"><div class="mail-h"><b>Santa Claus · North Pole Workshop</b><span>to GXO Procurement · 08:57</span><span style="margin-left:auto;color:#ff8a80">● Urgent</span></div>
+    <div class="mail-b">Ho ho… HELP! 🎅 The order for my sleigh's gift packaging has vanished from the system, and I fly tonight. My elves remember only this:<br>
+    <span class="crit">supplier based in the UK</span> <span class="crit">value over €40,000</span> <span class="crit">status: Blocked</span><br>
+    The rest was on a <b>delivery note</b> one of my elves dropped in your building this morning, on the way up to floor 3…<br>Please find the order number before midnight! — Santa</div></div>
+    <h3 style="margin-top:24px;font-size:20px">Open orders · December</h3><div style="overflow:auto">
+    <table class="grid"><thead><tr><th>PO no.</th><th>Supplier</th><th>Country</th><th>Category</th><th style="text-align:right">Value</th><th>Delivery</th><th>Status</th></tr></thead><tbody>
+    ${PO.map(r=>`<tr><td class="num" style="text-align:left">${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td class="num">${eur0(r[4])}</td><td>${r[5]}</td><td><span class="status ${r[6]==="Blocked"?"b":"a"}">${r[6]}</span></td></tr>`).join("")}
+    </tbody></table></div>
+    <form class="answer" id="f"><input id="a" placeholder="Lost order number (10 digits)" inputmode="numeric" ${S.solved.p2?"disabled value='4500018112'":""}><button class="btn" ${S.solved.p2?"disabled":""}>Check</button></form><div class="feedback" id="fb"></div>
+    ${S.solved.p2?reward("JIN","Order 4500018112 found! But it's stuck at invoice matching."):""}`;
+    m.querySelector("#f").onsubmit=e=>{e.preventDefault();const v=norm(m.querySelector("#a").value).replace(/^PO/,"");if(hx(v)==="4d675971"){solve("p2");renderPC();toast("🎉 You found the order! Fragment: <b>JIN</b>")}else{sfx.bad();const fb=m.querySelector("#fb");fb.className="feedback bad";fb.textContent=v.length<10?"The number has 10 digits.":"That's not it. Check every criterion, including the ones on the delivery note."}};
+  },
+  p3(m){
+    const L=[
+      ["10","Gift boxes 60×40",1200,1200,1200,12.5,12.5],
+      ["20","Red ribbon rolls",400,400,400,18.75,18.75],
+      ["30","Christmas wrapping paper",2000,2000,2000,3.125,3.125],
+      ["40","Gift box corner protectors",5000,4500,5000,4,4],
+    ];
+    const done=S.solved.p3;
+    m.innerHTML=`<h3>3-way match · PO 4500018112</h3><p class="sub">Purchase order (PO) ↔ Goods receipt (GR) ↔ Invoice. The system blocked payment because something doesn't match. Click the problem line, then pick the cause.</p>
+    <div style="overflow:auto"><table class="grid"><thead><tr><th>Line</th><th>Item</th><th style="text-align:right">PO qty</th><th style="text-align:right">GR qty</th><th style="text-align:right">Invoice qty</th><th style="text-align:right">PO price</th><th style="text-align:right">Invoice price</th></tr></thead><tbody>
+    ${L.map(r=>`<tr class="pick" tabindex="0" data-l="${r[0]}"><td>${r[0]}</td><td>${r[1]}</td><td class="num">${r[2].toLocaleString("en-GB")}</td><td class="num">${r[3].toLocaleString("en-GB")}</td><td class="num">${r[4].toLocaleString("en-GB")}</td><td class="num">${eur(r[5])}</td><td class="num">${eur(r[6])}</td></tr>`).join("")}
+    <tr><td></td><td><b>Total</b></td><td colspan="3"></td><td class="num"><b>${eur0(48750)}</b></td><td class="num"><b>${eur0(48750)}</b></td></tr>
+    </tbody></table></div>
+    <div class="card" style="margin-top:16px"><h5>Reason for the block</h5><div class="choices">
+      <button class="chip" data-c="pret" aria-pressed="false">Different price on the invoice</button>
+      <button class="chip" data-c="cant" aria-pressed="false">Invoiced more than was received</button>
+      <button class="chip" data-c="furn" aria-pressed="false">Invoice is from another supplier</button>
+      <button class="chip" data-c="tva" aria-pressed="false">VAT is missing</button>
+    </div></div>
+    <div class="answer"><button class="btn" id="chk" ${done?"disabled":""}>Submit fix</button><span class="sub" id="selInfo" style="margin:0">No line selected</span></div><div class="feedback" id="fb"></div>
+    ${done?reward("GLE","You asked the supplier for a credit note for 500 corner protectors. The invoice is correct now, but payment needs approvals."):""}`;
+    let line=null,cause=null;
+    m.querySelectorAll("tr.pick").forEach(tr=>{const pick=()=>{m.querySelectorAll("tr.pick").forEach(x=>x.classList.remove("sel"));tr.classList.add("sel");line=tr.dataset.l;m.querySelector("#selInfo").textContent="Line "+line+" selected";sfx.click()};tr.onclick=pick;tr.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick()}}});
+    m.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{m.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed","false"));c.setAttribute("aria-pressed","true");cause=c.dataset.c;sfx.click()});
+    m.querySelector("#chk").onclick=()=>{const fb=m.querySelector("#fb");if(!line||!cause){fb.className="feedback bad";fb.textContent="Select both a line and a cause.";return}
+      if(line==="40"&&cause==="cant"){solve("p3");renderPC();toast("🧾 Invoice corrected! Fragment: <b>GLE</b>")}else{sfx.bad();fb.className="feedback bad";fb.textContent=line!=="40"?"This line matches perfectly. Keep looking.":"Right line, wrong cause. Compare the quantity columns."}};
+  },
+  p4(m){
+    const ppl=[["A","Amy","Team Lead"],["M","Michael","Procurement Manager"],["E","Emma","Head of Procurement"],["R","Ryan","Finance Director"],["I","Isabel","Compliance"]];
+    const done=S.solved.p4;
+    m.innerHTML=`<h3>Approvals · PO 4500018112</h3><p class="sub">Send the order for approval to the right people. No more, no fewer.</p>
+    <div class="cols">
+      <div class="card"><h5>Approval matrix</h5><table class="grid"><tbody>
+        <tr><td>up to €10,000</td><td>Team Lead</td></tr>
+        <tr><td>€10,000 – €50,000</td><td>Procurement Manager</td></tr>
+        <tr><td>€50,000 – €150,000</td><td>Head of Procurement</td></tr>
+        <tr><td>over €150,000</td><td>Finance Director</td></tr></tbody></table>
+        <p class="sub" style="margin:10px 0 0">Special rules: see the policies posted on the floor.</p></div>
+      <div class="card"><h5>Order details</h5>
+        <div>Value: <b>€48,750</b></div><div>Category: <b>Packaging</b></div>
+        <div style="margin-top:10px">Supplier: <b>Holly & Co Packaging Ltd</b></div><div>Onboarded: <b>2 Sep 2026</b></div><div>Country: <b>United Kingdom</b></div>
+        <p class="sub" style="margin:10px 0 0">Today's date: 24 Dec 2026</p></div>
+    </div>
+    <div class="people">${ppl.map(p=>`<button class="person" data-p="${p[0]}" aria-pressed="false" ${done?"disabled":""}><i>${p[0]}</i><span><b>${p[1]}</b><small>${p[2]}</small></span></button>`).join("")}</div>
+    <div class="answer"><button class="btn" id="chk" ${done?"disabled":""}>Send for approval</button></div><div class="feedback" id="fb"></div>
+    ${done?reward("BELLS","Michael and Isabel approved in 30 seconds (it IS Christmas Eve). The order can be released!"):""}`;
+    const sel=new Set();
+    m.querySelectorAll(".person").forEach(b=>b.onclick=()=>{const k=b.dataset.p;sel.has(k)?sel.delete(k):sel.add(k);b.setAttribute("aria-pressed",sel.has(k));sfx.click()});
+    m.querySelector("#chk").onclick=()=>{const fb=m.querySelector("#fb");const ok=sel.size===2&&sel.has("M")&&sel.has("I");
+      if(ok){solve("p4");renderPC();toast("✅ Approved! Fragment: <b>BELLS</b>")}else{sfx.bad();fb.className="feedback bad";
+        fb.textContent=!sel.has("M")?"The order value needs a different approval level.":sel.size>2||[...sel].some(x=>!"MI".includes(x))?"Too many approvers. Only the ones required.":"Someone's missing. The supplier is fairly new… what did the poster by the door say?"}};
+  },
+  p5(m){
+    m.innerHTML=`<h3>Release order</h3><p class="sub">Final step: enter the release code. It's made from the fragments you found.</p>
+    <div class="cols"><div class="card"><h5>Fragments</h5><div class="frags" style="margin-top:6px">${["JIN","GLE","BELLS"].map((f,i)=>`<div class="frag got">${f}</div>`).join("")}</div></div>
+    <div class="card"><h5>Order</h5>PO 4500018112 · Holly & Co Packaging Ltd<br>Delivery: tonight · dock 4 · Santa's sleigh</div></div>
+    <form class="answer" id="f"><input id="a" placeholder="Release code" autocomplete="off"><button class="btn gold">🚚 Release the order</button></form><div class="feedback" id="fb"></div>`;
+    m.querySelector("#a").focus();
+    m.querySelector("#f").onsubmit=e=>{e.preventDefault();if(hx(norm(m.querySelector("#a").value))==="aac2dd36"){solve("p5");closeModals();finale()}else{sfx.bad();const fb=m.querySelector("#fb");fb.className="feedback bad";fb.textContent="Code rejected. Order matters."}};
+  },
+};
+
+/* ================= HINTS ================= */
+const HINTS=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob("eyJwMSI6IFsiTG9vayBhdCB0aGUgbWlkZGxlIGRlc2sgaW4gdGhlIG9wZW4gc3BhY2UuIFNvbWVvbmUgbGVmdCBhIG5vdGUuIiwgIkdvIHRvIFJlY2VwdGlvbiBhbmQgY2xpY2sgdGhlIGJhdWJsZXMgb24gdGhlIHRyZWUuIDQgb2YgdGhlbSBoYXZlIGRpZ2l0cywgYW5kIGVhY2ggc2F5cyB3aGljaCBwb3NpdGlvbiBpdCBpcy4iLCAiVGhlIFBJTiBpcyBhbiBpbXBvcnRhbnQgZGF0ZTogMjQuMTIg4oaSIDI0MTIuIl0sICJwMiI6IFsiVGhlIGVtYWlsIGdpdmVzIHlvdSAzIGNyaXRlcmlhLiBUaGUgb3RoZXIgMiBhcmUgb24gYSBkZWxpdmVyeSBub3RlIGxvc3QgaW4gdGhlIGF0cml1bSAob24gdGhlIGZsb29yIGJ5IHRoZSBnYXRlcykuIiwgIkNyaXRlcmlhOiBVSyBzdXBwbGllciwgb3ZlciDigqw0MCwwMDAsIEJsb2NrZWQsIGNhdGVnb3J5IFBhY2thZ2luZywgZGVsaXZlcnkgMjQgRGVjIDIwMjYuIE9ubHkgb25lIG9yZGVyIG1hdGNoZXMgdGhlbSBhbGwuIiwgIkFuc3dlcjogNDUwMDAxODExMi4iXSwgInAzIjogWyJDb21wYXJlIHRoZSBxdWFudGl0eSBjb2x1bW5zIGxpbmUgYnkgbGluZTogb3JkZXJlZCwgcmVjZWl2ZWQsIGludm9pY2VkLiIsICJMb29rIGF0IGxpbmUgNDA6IDQsNTAwIHdlcmUgcmVjZWl2ZWQgYnV0IDUsMDAwIHdlcmUgaW52b2ljZWQuIiwgIlNlbGVjdCBsaW5lIDQwIGFuZCB0aGUgY2F1c2Ug4oCcSW52b2ljZWQgbW9yZSB0aGFuIHdhcyByZWNlaXZlZOKAnS4iXSwgInA0IjogWyJUaGUg4oKsNDgsNzUwIHZhbHVlIGZhbGxzIGludG8gZXhhY3RseSBvbmUgYmFuZCBvZiB0aGUgbWF0cml4LiIsICJUaGUg4oCcUHJldmVudCBUYWlsZ2F0aW5n4oCdIHBvc3RlciBieSB0aGUgZmxvb3IgMyBkb29yIGhhcyBhIGhhbmR3cml0dGVuIHJ1bGUgYWJvdXQgbmV3IHN1cHBsaWVycy4iLCAiTWljaGFlbCAoUHJvY3VyZW1lbnQgTWFuYWdlcikgKyBJc2FiZWwgKENvbXBsaWFuY2UpLiJdLCAicDUiOiBbIkpvaW4gdGhlIGZyYWdtZW50cyBpbiB0aGUgb3JkZXIgeW91IGZvdW5kIHRoZW0uIiwgIlRoZSBjb2RlIGlzIEpJTkdMRUJFTExTLiJdfQ=="),c=>c.charCodeAt(0))));
+
+$("#pcHint").onclick=()=>$("#hintBtn").click();
+$("#hintBtn").onclick=()=>{const k=firstOpen();const list=HINTS[k];const i=S.hintIdx[k]||0;
+  if(i>=list.length){toast("You've used every hint for this step: <br>"+list[list.length-1],6000);return}
+  modal(`<h2>💡 Hint</h2><p>Each hint costs <b>1 minute</b> of your remaining time. Show hint ${i+1} of ${list.length}?</p><div class="answer"><button class="btn gold" id="yesHint">Yes, show me</button><button class="btn ghost" data-close>Not yet</button></div>`);
+  $("#yesHint").onclick=()=>{S.hintIdx[k]=i+1;S.hints++;S.remaining=Math.max(0,S.remaining-HINT_COST);save();renderTimer();$("#modalBody").innerHTML=`<h2>💡 Hint ${i+1}</h2><p style="font-size:18px">${list[i]}</p><div class="answer"><button class="btn" data-close>Got it</button></div>`}};
+
+/* ================= TIME UP & FINALE ================= */
+function timeUp(){if(S.phase!=="game")return;clearInterval(tick);S.phase="timeup";save();
+  modal(`<h2>⏰ Time's up!</h2><p>Santa is worried, but it's not too late. Keep going without the timer?</p><div class="answer"><button class="btn" id="cont">Keep going!</button></div>`);
+  $("#cont").onclick=()=>{S.phase="game";S.remaining=0;save();closeModals();tick=setInterval(()=>{if(S.phase==="game"){S.remaining--;renderTimer()}},1000)}}
+async function finale(){
+  clearInterval(tick);S.phase="done";const used=TOTAL-S.remaining;S.finishedAt=used;save();
+  ["#hud","#nav","#roomLabel","#goal"].forEach(s=>$(s).classList.add("hidden"));
+  skipping=false;document.body.classList.add("cine");
+  show("s-ext");$("#s-ext .plate").getAnimations().forEach(a=>a.cancel());snowTarget=1;sfx.jingle();
+  const D=makeDrone();D.classList.add("carry");hum(true);
+  caption("09:"+String(Math.min(59,Math.floor(used/60))).padStart(2,"0"),"The order is on its way to the customer.");
+  await fly(D,[P(45,45,.3),P(55,40,.8,6),P(80,25,1.3,10),P(115,5,1.6,12)],5000);
+  D.remove();hum(false);caption();document.body.classList.remove("cine");
+  const mm=Math.floor(Math.max(0,used)/60),ss=Math.max(0,used)%60;
+  $("#stTime").firstChild.textContent=`${String(mm).padStart(2,"0")}:${String(ss).padStart(2,"0")}`;
+  $("#stHints").firstChild.textContent=S.hints;
+  $("#endText").textContent=`Well done, ${S.team||"team"}! Order 4500018112 was found, corrected, approved and released. Santa's sleigh gets its gift packaging tonight, and Christmas carries on. Merry Christmas from GXO Procurement! 🎄`;
+  $("#end").classList.add("on");confetti();
+}
+function confetti(){const cols=["#ff3b2f","#f3c66b","#fff","#3ddc84"];for(let i=0;i<120;i++){const c=document.createElement("div");c.className="confetti";c.style.left=Math.random()*100+"vw";c.style.background=cols[i%4];document.body.appendChild(c);c.animate([{transform:`translateY(0) rotate(0)`},{transform:`translateY(110vh) rotate(${Math.random()*720}deg) translateX(${(Math.random()-.5)*200}px)`}],{duration:2500+Math.random()*2500,delay:Math.random()*1500,easing:"cubic-bezier(.2,.6,.4,1)",fill:"forwards"}).onfinish=()=>c.remove()}}
+$("#again").onclick=()=>{localStorage.removeItem(KEY);location.reload()};
+
+/* ================= BOOT ================= */
+if(S.phase==="game"||S.phase==="timeup"){$("#resumeBox").classList.remove("hidden")}
+if(S.phase==="done"){localStorage.removeItem(KEY);S=fresh()}
+$("#resumeBtn").onclick=()=>{ac();S.phase="game";startGame()};
+$("#startForm").onsubmit=e=>{e.preventDefault();if(hx(norm($("#teamCode").value))!=="13ab7ea9"){const c=$("#teamCode");c.value="";c.placeholder="Wrong team code. Check your invitation.";c.focus();sfx.bad();return}ac();S=fresh();S.team=$("#teamName").value.trim();S.phase="intro";save();
+  $("#title").style.transition="opacity .8s";$("#title").style.opacity=0;setTimeout(()=>{$("#title").classList.add("hidden");intro()},800)};
+
+/* ================= REALISM LAYER ================= */
+// 1) camera wrapper inside every room photo (so hotspots move with the picture)
+$$(".scene[data-room] .plate").forEach(pl=>{const cam=document.createElement("div");cam.className="cam";while(pl.firstChild)cam.appendChild(pl.firstChild);pl.appendChild(cam)});
+const activeCam=()=>{const sc=$(".scene.on[data-room]");return sc&&sc.querySelector(".cam")};
+const REDUCED=matchMedia("(prefers-reduced-motion: reduce)").matches;
+// 2) look around: mouse on computer, tilt on phone
+let look={x:0,y:0},zoomed=false;
+function applyLook(){const c=activeCam();if(!c||zoomed)return;c.style.setProperty("--px",(-look.x*14)+"px");c.style.setProperty("--py",(-look.y*10)+"px")}
+addEventListener("mousemove",e=>{if(REDUCED)return;look.x=e.clientX/innerWidth*2-1;look.y=e.clientY/innerHeight*2-1;applyLook()});
+function onTilt(e){if(REDUCED||e.gamma==null)return;look.x=Math.max(-1,Math.min(1,e.gamma/25));look.y=Math.max(-1,Math.min(1,(e.beta-45)/25));applyLook()}
+function enableTilt(){try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission){DeviceOrientationEvent.requestPermission().then(r=>{if(r==="granted")addEventListener("deviceorientation",onTilt)}).catch(()=>{})}else addEventListener("deviceorientation",onTilt)}catch(e){}}
+$("#takeover").addEventListener("click",enableTilt);
+// 3) zoom into the object you clicked, then show what you found
+function zoomTo(el){return new Promise(res=>{const c=el.closest(".cam");if(!c||REDUCED){res();return}
+  const x=parseFloat(el.style.left),y=parseFloat(el.style.top);zoomed=true;c.classList.add("zooming");
+  c.style.transformOrigin=`${x}% ${y}%`;c.style.setProperty("--px","0px");c.style.setProperty("--py","0px");c.style.setProperty("--z",el.classList.contains("big")?1.9:1.55);setTimeout(res,560)})}
+function unzoom(){$$(".cam").forEach(c=>{c.style.setProperty("--z",1)});setTimeout(()=>{zoomed=false;$$(".cam").forEach(c=>c.classList.remove("zooming"));applyLook()},650)}
+const NOZOOM=new Set(["toLobby"]);
+// replace the plain click dispatch with zoom → action
+
+let toastUnzoom;
+document.addEventListener("click",e=>{const h=e.target.closest(".cam [data-act]");if(!h)return;e.stopImmediatePropagation();
+  const act=h.dataset.act;zoomTo(h).then(()=>{ACTS[act]();clearTimeout(toastUnzoom);
+    if(act==="toTree"){unzoom();return}
+    if($("#modal.on")||$("#pc.on")){const iv=setInterval(()=>{if(!$("#modal.on")&&!$("#pc.on")){clearInterval(iv);unzoom()}},200)}
+    else toastUnzoom=setTimeout(unzoom,2600)})},true);
+// tree baubles also zoom a little
+$$("#r-tree .hot").forEach(b=>b.addEventListener("click",()=>{zoomTo(b);clearTimeout(toastUnzoom);toastUnzoom=setTimeout(unzoom,2200)}));
+// 4) travelling between rooms through the drone footage
+const FLOORS={lobby:0,tree:0,atrium:0,door:3,office:3};
+function route(a,b){if(a===b)return[];if(a==="tree")a="lobby";
+  if(b==="office"){if(a==="door")return["in"];if(a==="lobby")return["atrium","up","in"];if(a==="atrium")return["up","in"]}
+  if(b==="door"){if(a==="lobby")return["atrium","up"];if(a==="atrium")return["up"];if(a==="office")return[]}
+  if(b==="atrium"){if(a==="lobby")return["atrium"];return["down"]}
+  if(b==="lobby"){if(a==="door"||a==="office")return["down"];return[]}
+  return[]}
+const TLABEL={atrium:"Into the atrium",up:"Up the stairs · floor 3",in:"Badge OK · doors opening",down:"Back down the stairs"};
+let travelling=false;
+function travel(list,done){if(REDUCED||!list.length){done();return}
+  travelling=true;const T=$("#travel"),v=$("#travelVid");T.classList.add("on");let i=0,skip=false;
+  const end=()=>{v.pause();v.classList.remove("show");T.classList.remove("on");travelling=false;T.onclick=null;done()};
+  T.onclick=()=>{skip=true;end()};
+  const next=()=>{if(skip)return;if(i>=list.length){end();return}const k=list[i++];$("#tlabel").textContent=TLABEL[k]||"";v.src="travel/"+k+".mp4";v.playbackRate=1.25;
+    v.onended=next;v.onerror=next;v.play().then(()=>v.classList.add("show")).catch(next)};
+  next()}
+const _go=go;
+go=function(room){const from=S.room;if(travelling)return;if(S.phase!=="game"||!from||from===room){_go(room);return}
+  _go(room)}; /* rooms change with a photo fade only (no travel videos) */
+$$("#nav button").forEach(b=>b.onclick=()=>go(b.dataset.go));
+// 5) backpack: things you pick up stay with you
+const ITEMS={aviz:{ico:"🧾",name:"Torn delivery note",act:"aviz"},note:{ico:"📝",name:"M.'s note",act:"officeDesk"},poster:{ico:"📄",name:"Compliance P.S.",act:"poster"}};
+function bagRender(){S.inv=S.inv||[];const n=S.inv.length;$("#bagN").hidden=!n;$("#bagN").textContent=n;
+  const pp=$("#r-atrium .prop-paper");if(pp)pp.style.display=S.inv.includes("aviz")?"none":""; const pi=$("#r-office .prop-postit");if(pi)pi.style.display=S.inv.includes("note")?"none":""}
+function pickUp(k,fromEl){S.inv=S.inv||[];if(S.inv.includes(k))return;S.inv.push(k);save();sfx.ok();
+  const b=$("#bagBtn").getBoundingClientRect(),r=fromEl?fromEl.getBoundingClientRect():{left:innerWidth/2,top:innerHeight/2,width:0,height:0};
+  const f=document.createElement("div");f.className="pickfly";f.textContent=ITEMS[k].ico;f.style.left=(r.left+r.width/2-17)+"px";f.style.top=(r.top+r.height/2-17)+"px";document.body.appendChild(f);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.left=(b.left+b.width/2-17)+"px";f.style.top=(b.top)+"px";f.style.transform="scale(.4)";f.style.opacity=".2"}));
+  setTimeout(()=>{f.remove();$("#bagBtn").classList.add("bump");setTimeout(()=>$("#bagBtn").classList.remove("bump"),500);bagRender();toast(`🎒 <b>${ITEMS[k].name}</b> is now in your backpack.`,3000)},850)}
+for(const [k,it] of Object.entries(ITEMS)){const orig=ACTS[it.act];ACTS[it.act]=function(){orig();const el=$(`.scene.on [data-act="${it.act}"]`);pickUp(k,el)}}
+$("#bagBtn").onclick=()=>{S.inv=S.inv||[];const items=S.inv.map(k=>`<button class="bag-item" data-bag="${k}"><i>${ITEMS[k].ico}</i>${ITEMS[k].name}</button>`).join("");
+  modal(`<h2>🎒 Backpack</h2>${items?`<p>Tap an item to look at it again.</p><div class="bag-grid">${items}</div>`:`<p class="bag-empty">Empty for now. Things you pick up in the building will land here.</p>`}`)};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-bag]");if(b){const it=ITEMS[b.dataset.bag];$("#modal").classList.remove("on");setTimeout(()=>{const orig=ACTS[it.act];/* show without re-picking */ (ITEMS_VIEW[it.act]||orig)()},120)}});
+const ITEMS_VIEW={};
+bagRender();
+
+
+// 6) always-visible current task + clear steps inside each computer app
+const GOALS={
+  p1:["Task 1 of 5 · Unlock the computer","Find Megan's 4-digit PIN. Start with the note on the desk next to the glowing computer."],
+  p2:["Task 2 of 5 · Find the lost order","Open “Inbox & Orders”. Find the one order that matches all 5 clues: 3 in Santa's email + 2 on a delivery note dropped in the Atrium."],
+  p3:["Task 3 of 5 · Fix the invoice","Open “3-way match”. Click the line where the quantities don't match, then pick the reason."],
+  p4:["Task 4 of 5 · Get the approvals","Open “Approvals”. Choose who must approve: the approval matrix + the rule on the poster in the GXO lobby (floor 3)."],
+  p5:["Task 5 of 5 · Release the order","Open “Release order” and type the 3 code fragments together, in the order you found them."],
+};
+const STEPS={
+  p1:["Click the note on the desk next to this computer (in the Procurement room).","Go to <b>Reception</b> and click the baubles on the Christmas tree. 4 of them have a digit.","Type the 4 digits here in the right order."],
+  p2:["Read Santa's email below: it gives <b>3 clues</b>.","Go to the <b>Atrium</b> and pick up the delivery note on the floor by the gates: it gives <b>2 more clues</b>.","Find the only order that matches all 5 and type its number."],
+  p3:["Compare the 3 quantity columns on every line: ordered, received, invoiced.","Click the line that doesn't match.","Pick the reason and press <b>Submit fix</b>."],
+  p4:["Look at the order value and find its band in the approval matrix.","Go to the <b>GXO lobby</b> (floor 3) and read the poster by the door: there's an extra rule.","Select exactly the people who must approve and press <b>Send for approval</b>."],
+  p5:["Take the 3 fragments: <b>JIN</b> · <b>GLE</b> · <b>BELLS</b>.","Type them together, in that order, with no spaces.","Press <b>Release the order</b>."],
+};
+function updateGoal(){const g=$("#goal");if(S.phase!=="game"){g.classList.add("hidden");return}const k=firstOpen();const [t,d]=GOALS[k];g.innerHTML=`<b>${t}</b><span class="gd">${d}</span>`;g.classList.remove("hidden")}
+const _renderFrags=renderFrags;renderFrags=function(){_renderFrags();updateGoal()};
+const _startGame=startGame;startGame=function(){_startGame();updateGoal()};
+$("#takeover").onclick=()=>{$("#boot").classList.remove("on");startGame()};
+$("#resumeBtn").onclick=()=>{ac();S.phase="game";startGame()};
+for(const k of Object.keys(VIEWS)){const orig=VIEWS[k];VIEWS[k]=function(m){orig(m);if(S.solved[k]||(k==="p1"&&S.solved.p1))return;
+  const box=document.createElement("div");box.className="task";
+  let extra="";if(k==="p2"){const a=!!(S.seen&&S.seen.aviz);extra=`<div class="clues"><span class="ok">✔ Supplier in the UK</span><span class="ok">✔ Over €40,000</span><span class="ok">✔ Status: Blocked</span><span class="${a?"ok":""}">${a?"✔ Category: Packaging":"? (delivery note)"}</span><span class="${a?"ok":""}">${a?"✔ Delivery: 24 Dec 2026":"? (delivery note)"}</span></div>`}
+  box.innerHTML=`<h5>What to do</h5><ol>${STEPS[k].map(x=>`<li>${x}</li>`).join("")}</ol>${extra}`;
+  const tgt=k==="p1"?m.querySelector(".login>div")||m:m;tgt.insertBefore(box,tgt.firstChild)}}
+// p1 sticky note clearer
+
+// 7) phone: swipe to look around the photo, tap the task bar to expand it
+const isPhonePortrait=()=>matchMedia("(max-width:760px) and (orientation:portrait)").matches;
+$("#goal").addEventListener("click",()=>{$("#goal").classList.toggle("open")});
+let drag=null,dragged=false;
+const isPhoneLand=()=>matchMedia("(max-height:500px) and (orientation:landscape)").matches;
+$("#stage").addEventListener("pointerdown",e=>{if(isPhoneLand()){const pl=$(".scene.on[data-room] .plate");if(pl)drag={land:1,y:e.clientY,pan:parseFloat(pl.style.getPropertyValue("--pany")||.5),pl,h:pl.getBoundingClientRect().height};dragged=false;return}if(!isPhonePortrait())return;const pl=$(".scene.on[data-room] .plate");if(!pl)return;
+  drag={x:e.clientX,pan:parseFloat(getComputedStyle(pl).getPropertyValue("--panx"))||.5,pl,w:pl.getBoundingClientRect().width};dragged=false});
+addEventListener("pointermove",e=>{if(drag&&drag.land){const dy=e.clientY-drag.y;if(Math.abs(dy)>8)dragged=true;if(!dragged)return;const extra=drag.h-(innerHeight-90);if(extra>0)drag.pl.style.setProperty("--pany",Math.max(0,Math.min(1,drag.pan-dy/extra)));return}if(!drag)return;const dx=e.clientX-drag.x;if(Math.abs(dx)>8)dragged=true;if(!dragged)return;
+  const extra=drag.w-innerWidth;if(extra<=0)return;const v=Math.max(0,Math.min(1,drag.pan-dx/extra));drag.pl.style.setProperty("--panx",v);const h=$("#pan-hint");if(h)h.style.opacity=0});
+addEventListener("pointerup",()=>{drag=null});
+document.addEventListener("click",e=>{if(dragged){e.stopImmediatePropagation();e.preventDefault();dragged=false}},true);
+(function(){if(!isPhonePortrait())return;const h=document.createElement("div");h.id="pan-hint";h.textContent="👆 Swipe left / right to look around";document.body.appendChild(h);h.style.opacity=0;
+  const show=()=>{if(S.phase==="game"&&!S.seen.pan){S.seen.pan=1;save();h.style.opacity=1;setTimeout(()=>h.style.opacity=0,5000)}};
+  const o=startGame;startGame=function(){o();setTimeout(show,1500)}})();
+
+// 8) laptop: move the mouse up/down to look up/down in the room (photos are taller than the screen)
+const isWide=()=>matchMedia("(min-width:761px) and (min-height:501px)").matches;
+addEventListener("mousemove",e=>{if(!isWide()||zoomed)return;const pl=$(".scene.on[data-room] .plate");if(!pl)return;
+  const y=(e.clientY-60)/(innerHeight-132);pl.style.setProperty("--pany",Math.max(0,Math.min(1,y)).toFixed(3))});
+addEventListener("wheel",e=>{if(!isWide()||$(".modal.on"))return;const pl=$(".scene.on[data-room] .plate");if(!pl)return;
+  const v=parseFloat(pl.style.getPropertyValue("--pany")||.5);pl.style.setProperty("--pany",Math.max(0,Math.min(1,v+e.deltaY/900)).toFixed(3))},{passive:true});
+(function(){const h=document.createElement("div");h.id="look-hint";h.innerHTML="<i>▲</i>look<br>around<i>▼</i>";h.style.opacity=0;document.body.appendChild(h);
+  const o=startGame;startGame=function(){o();if(isWide()&&!S.seen.look){S.seen.look=1;save();setTimeout(()=>{h.style.opacity=1;setTimeout(()=>h.style.opacity=0,5000)},1500)}}})();
+
+})();
+</script>
+</body>
+</html>
