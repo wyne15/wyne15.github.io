@@ -391,6 +391,15 @@ body:has(#goal:not(.hidden)) #toast{top:150px}
   .login{padding:14px}
 }
 
+
+/* numbered baubles: bright warm halo so players spot them */
+#r-tree .hot.digit{width:7%;background:radial-gradient(circle,rgba(255,240,190,.95) 0%,rgba(255,205,110,.55) 38%,rgba(255,180,60,.18) 62%,transparent 72%);box-shadow:0 0 40px 18px rgba(255,205,110,.7);animation:baubleglow 1.8s ease-in-out infinite}
+#r-tree .hot.digit::after{content:"✨";position:absolute;right:-6px;top:-10px;font-size:16px;animation:twk 1.8s ease-in-out infinite}
+#r-tree .hot.digit.found{animation:none;box-shadow:0 0 0 3px rgba(61,220,132,.9),0 0 20px 6px rgba(61,220,132,.45);background:radial-gradient(circle,rgba(200,255,220,.5),transparent 70%)}
+#r-tree .hot.digit.found::after{content:"✔";color:#3ddc84;font-weight:800}
+@keyframes baubleglow{0%,100%{transform:translate(-50%,-50%) scale(1);filter:brightness(1)}50%{transform:translate(-50%,-50%) scale(1.15);filter:brightness(1.35)}}
+@keyframes twk{50%{opacity:.3;transform:scale(.7)}}
+
 /* phone + touch friendliness */
 @media (orientation:portrait){ #introVideo{object-fit:contain} }
 @media (pointer:coarse){
@@ -751,7 +760,7 @@ $("#soundBtn").onclick=()=>{muted=!muted;$("#soundBtn").textContent=muted?"🔇"
 /* --- Tree baubles (PIN 2412) --- */
 const BAUBLES=[
   {x:88.6,y:28.9,t:"Digit <b>1</b> of 4: <b>2</b>",d:1},
-  {x:22.4,y:50.4,t:"A golden bauble shining brighter than the rest… The tag says: <b>“Digit 2 of 4: 4”</b>",d:2,glow:1},
+  {x:22.4,y:50.4,t:"Digit <b>2</b> of 4: <b>4</b>",d:2,glow:1},
   {x:32.2,y:64.6,t:"Digit <b>3</b> of 4: <b>1</b>",d:3},
   {x:74.7,y:65.8,t:"Digit <b>4</b> of 4: <b>2</b>",d:4},
   {x:74.8,y:35.4,t:"The biggest bauble on the tree. You can see your whole team in it. No digit, though. 🙈"},
@@ -760,7 +769,7 @@ const BAUBLES=[
   {x:20,y:82.9,t:"A golden bauble. Your reflection looks stressed. The clock is ticking…"},
   {x:43,y:70.6,t:"A deep red bauble. No secret messages. Or…? No. Really, no."},
 ];
-(function(){const plate=$("#r-tree .plate");BAUBLES.forEach((b,i)=>{const e=document.createElement("button");e.className="hot"+(b.glow?" glow":"");e.style.left=b.x+"%";e.style.top=b.y+"%";e.setAttribute("aria-label","Tree bauble");e.onclick=()=>{sfx.bell();toast("🎄 "+b.t,5000);if(b.d){S.digits[b.d]=1;save();e.classList.add("found")}};plate.appendChild(e)})})();
+(function(){const plate=$("#r-tree .plate");BAUBLES.forEach((b,i)=>{const e=document.createElement("button");e.className="hot"+(b.d?" glow digit":"");e.style.left=b.x+"%";e.style.top=b.y+"%";e.setAttribute("aria-label","Tree bauble");e.onclick=()=>{sfx.bell();toast("🎄 "+b.t,5000);if(b.d){S.digits[b.d]=1;save();e.classList.add("found")}};plate.appendChild(e)})})();
 
 /* --- Room objects --- */
 const ACTS={
@@ -826,8 +835,8 @@ const VIEWS={
     m.style.padding=0;
     m.innerHTML=`<div class="login"><div><div class="avatar">M</div><h3>Megan · Senior Buyer</h3><p class="sub">Enter your 4-digit PIN</p><form id="pinF"><div class="pin">${[0,1,2,3].map(i=>`<input inputmode="numeric" maxlength="1" aria-label="Digit ${i+1}">`).join("")}</div><button class="btn" type="submit">Unlock</button></form><div class="feedback" id="fb"></div><p class="sub" style="margin-top:20px">🟨 Sticky note on the monitor: <i>“My PIN? Read the note on my desk.”</i></p></div></div>`;
     const ins=[...m.querySelectorAll(".pin input")];ins[0].focus();
-    ins.forEach((x,i)=>{x.oninput=()=>{x.value=x.value.replace(/\D/g,"");if(x.value&&ins[i+1])ins[i+1].focus()};x.onkeydown=e=>{if(e.key==="Backspace"&&!x.value&&ins[i-1])ins[i-1].focus()}});
-    m.querySelector("#pinF").onsubmit=e=>{e.preventDefault();const v=ins.map(x=>x.value).join("");if(hx(v)==="8e91237c"){solve("p1");m.style.padding="";pcApp="p2";toast("🔓 Computer unlocked! (24.12, of course)");renderPC()}else{sfx.bad();const p=m.querySelector(".pin");p.classList.remove("shake");void p.offsetWidth;p.classList.add("shake");m.querySelector("#fb").className="feedback bad";m.querySelector("#fb").textContent="Wrong PIN. Try again…";ins.forEach(x=>x.value="");ins[0].focus()}};
+    ins.forEach((x,i)=>{x.removeAttribute("maxlength");x.setAttribute("autocomplete","off");x.oninput=()=>{const d=x.value.replace(/\D/g,"");if(d.length>1){d.split("").slice(0,4-i).forEach((c,j)=>ins[i+j].value=c);(ins[Math.min(3,i+d.length)]||x).focus();return}x.value=d;if(d&&ins[i+1])ins[i+1].focus()};x.onkeydown=e=>{if(e.key==="Backspace"&&!x.value&&ins[i-1])ins[i-1].focus()}});
+    m.querySelector("#pinF").onsubmit=e=>{e.preventDefault();const v=ins.map(x=>x.value).join("").replace(/\D/g,"").slice(0,4);if(hx(v)==="8e91237c"){solve("p1");m.style.padding="";pcApp="p2";toast("🔓 Computer unlocked! (24.12, of course)");renderPC()}else{sfx.bad();const p=m.querySelector(".pin");p.classList.remove("shake");void p.offsetWidth;p.classList.add("shake");m.querySelector("#fb").className="feedback bad";m.querySelector("#fb").textContent="Wrong PIN. The 4 digits are on the glowing baubles of the tree in Reception, in order: digit 1, 2, 3, 4.";ins.forEach(x=>x.value="");ins[0].focus()}};
   },
   p2(m){
     m.innerHTML=`<h3>Inbox</h3><p class="sub">1 new message · urgent</p>
@@ -940,7 +949,7 @@ $("#again").onclick=()=>{localStorage.removeItem(KEY);location.reload()};
 if(S.phase==="game"||S.phase==="timeup"){$("#resumeBox").classList.remove("hidden")}
 if(S.phase==="done"){localStorage.removeItem(KEY);S=fresh()}
 $("#resumeBtn").onclick=()=>{ac();S.phase="game";startGame()};
-$("#startForm").onsubmit=e=>{e.preventDefault();if(hx(norm($("#teamCode").value))!=="13ab7ea9"){const c=$("#teamCode");c.value="";c.placeholder="Wrong team code. Check your invitation.";c.focus();sfx.bad();return}ac();S=fresh();S.team=$("#teamName").value.trim();S.phase="intro";save();
+$("#startForm").onsubmit=e=>{e.preventDefault();if(hx(norm($("#teamCode").value).replace(/^GX0/,"GXO"))!=="13ab7ea9"){const c=$("#teamCode");c.value="";c.placeholder="Wrong team code. Check your invitation.";c.focus();sfx.bad();return}ac();S=fresh();S.team=$("#teamName").value.trim();S.phase="intro";save();
   $("#title").style.transition="opacity .8s";$("#title").style.opacity=0;setTimeout(()=>{$("#title").classList.add("hidden");intro()},800)};
 
 /* ================= REALISM LAYER ================= */
