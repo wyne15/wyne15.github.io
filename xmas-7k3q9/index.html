@@ -432,6 +432,7 @@ body:has(#goal:not(.hidden)) #toast{top:150px}
 #guide .gfoot small{opacity:.75;font-size:13px}
 .howto-link{background:none;border:0;color:var(--gold);text-decoration:underline;cursor:pointer;font:inherit;font-size:14px;margin-top:10px;padding:4px}
 @media (max-width:620px){#guide{padding:0}#guide .gsheet{border-radius:0;max-height:100dvh;height:100dvh;padding:20px 16px 16px}#guide .gsteps{grid-template-columns:1fr}#guide .gsteps li{font-size:13.5px;padding:9px 10px}#guide .gfoot .btn{width:100%}}
+.relform{display:grid;gap:12px;margin-top:12px}.relform label{display:grid;gap:5px;font-weight:600;font-size:14px}.relform label small{font-weight:400;opacity:.7}.relform input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid #2b3552;background:#0a0f1c;color:#fff;font-family:var(--mono);font-size:16px}
 </style>
 </head>
 <body>
@@ -813,13 +814,13 @@ const ACTS={
   pc(){openPC()},
   toTree(){go("tree")},
   toLobby(){go("lobby")},
-  desk(){toast("A garland on the reception desk, and a sign: “All visitors must sign in. Yes, drones too.” 🛸")},
+  desk(){S.seen.log=1;save();modal(`<h2>Today's delivery log</h2><p>A clipboard on the reception desk. Every delivery today has a loading dock.</p><div class="paper"><h4>DELIVERIES · 24 DEC 2026</h4>08:15 · PO 4500018121 · dock 3<br>10:40 · PO 4500011812 · dock 4<br>13:05 · PO 4500018211 · dock 1<br>16:30 · PO 4500018112 · dock 7<br>17:45 · PO 4500018012 · dock 2<br><br><small>All visitors must sign in. Yes, drones too. 🛸</small></div>`)},
   gates(){toast("The security gates beep politely. Something flew over them at 08:59 this morning…")},
   bigScreen(){toast("“A culture of full potential.” Today, the full potential of Christmas depends on you. 🎄")},
   benefits(){toast("“All your benefits, all your discounts.” No clue about the order… but there's a free candy cane. 🍭")},
   officePlant(){toast("In the pot you find… a supplier's pen and a sweet. Nothing useful. 🍬")},
   officeDesk(){modal(`<h2>A note on the desk</h2><div class="note">If you're trying to get into my computer: the PIN is written on the <u>baubles</u> of the tree in reception. Only 4 of them are numbered. 🎄<br><br>— M.</div>`)},
-  aviz(){S.seen.aviz=1;save();modal(`<h2>A lost delivery note</h2><p>One of Santa's elves must have dropped it on the way in. It's torn in half.</p><div class="paper"><h4>DELIVERY NOTE · COPY</h4>End customer: <b>North Pole Workshop · Santa's sleigh</b><br>Category: <b>Packaging</b><br>Delivery date: <b>24 Dec 2026</b><br>Pick-up: dock 4 · by sleigh 🦌<br>Order no.: 45000<span class="torn">▒▒▒▒▒ (torn)</span></div>`)},
+  aviz(){S.seen.aviz=1;save();modal(`<h2>A lost delivery note</h2><p>One of Santa's elves must have dropped it on the way in. It's torn in half.</p><div class="paper"><h4>DELIVERY NOTE · COPY</h4>End customer: <b>North Pole Workshop · Santa's sleigh</b><br>Category: <b>Packaging</b><br>Delivery date: <b>24 Dec 2026</b><br>Pick-up: tonight · by sleigh 🦌 (dock: see the delivery log)<br>Order no.: 45000<span class="torn">▒▒▒▒▒ (torn)</span></div>`)},
   atriumRail(){toast("The stairs lead up to floor 3. And there's a piece of paper on the floor by the gates… 👀")},
   poster(){S.seen.poster=1;save();modal(`<div class="poster"><div class="bar"></div><h3>Prevent Tailgating</h3><p style="color:#333;margin:0">Don't let anyone follow you in without a badge. Not even drones. 🙂</p><div class="pen">P.S. from Compliance: any <b>new</b> supplier (onboarded less than 6 months ago) also needs our approval, whatever the value!</div></div>`)},
   reader(){sfx.bip();toast(S.solved.p4?"The reader blinks green. All approvals are in. Go to the computer to release the order!":"The reader blinks red. Your badge is fine, but the order is still blocked.")},
@@ -942,17 +943,25 @@ const VIEWS={
         fb.textContent=!sel.has("M")?"The order value needs a different approval level.":sel.size>2||[...sel].some(x=>!"MI".includes(x))?"Too many approvers. Only the ones required.":"Someone's missing. The supplier is fairly new… what did the poster by the door say?"}};
   },
   p5(m){
-    m.innerHTML=`<h3>Release order</h3><p class="sub">Final step: enter the release code. It's made from the fragments you found.</p>
-    <div class="cols"><div class="card"><h5>Fragments</h5><div class="frags" style="margin-top:6px">${["JIN","GLE","BELLS"].map((f,i)=>`<div class="frag got">${f}</div>`).join("")}</div></div>
-    <div class="card"><h5>Order</h5>PO 4500018112 · Holly & Co Packaging Ltd<br>Delivery: tonight · dock 4 · Santa's sleigh</div></div>
-    <form class="answer" id="f"><input id="a" placeholder="Release code" autocomplete="off"><button class="btn gold">🚚 Release the order</button></form><div class="feedback" id="fb"></div>`;
+    m.innerHTML=`<h3>Release order · security check</h3><p class="sub">Last step! The system asks 3 security questions before it releases PO 4500018112. All 3 must be right.</p>
+    <div class="cols"><div class="card"><h5>Your fragments (shuffled)</h5><div class="frags" style="margin-top:6px">${["BELLS","JIN","GLE"].map(f=>`<div class="frag got">${f}</div>`).join("")}</div></div>
+    <div class="card"><h5>Order</h5>PO 4500018112 · Holly & Co Packaging Ltd<br>Pick-up: tonight · Santa's sleigh</div></div>
+    <form id="f" class="relform">
+      <label>1 · Release code <small>(the 3 fragments, in the order you found them)</small><input id="a" autocomplete="off" placeholder="e.g. ABCDEF"></label>
+      <label>2 · Loading dock for tonight's pick-up <small>(find this PO in the delivery log at reception)</small><input id="b" autocomplete="off" inputmode="numeric" placeholder="Dock number"></label>
+      <label>3 · Credit note amount for line 40, in € <small>(Task 3: the extra quantity × the unit price)</small><input id="c" autocomplete="off" inputmode="numeric" placeholder="Amount in €"></label>
+      <div class="answer"><button class="btn gold">🚚 Release the order</button></div>
+    </form><div class="feedback" id="fb"></div>`;
     m.querySelector("#a").focus();
-    m.querySelector("#f").onsubmit=e=>{e.preventDefault();if(hx(norm(m.querySelector("#a").value))==="aac2dd36"){solve("p5");closeModals();finale()}else{sfx.bad();const fb=m.querySelector("#fb");fb.className="feedback bad";fb.textContent="Code rejected. Order matters."}};
+    m.querySelector("#f").onsubmit=e=>{e.preventDefault();const v=id=>norm(m.querySelector(id).value);
+      const ok=[hx(v("#a"))==="aac2dd36",hx(v("#b").replace(/^DOCK/,""))==="320ca3f6",hx(String(Math.round(parseFloat(m.querySelector("#c").value.replace(/[^0-9.]/g,"").replace(/\.(\d{3})$/,"$1").replace(/^\.+/,""))||0)))==="d22ea097"];
+      const n=ok.filter(Boolean).length;
+      if(n===3){solve("p5");closeModals();finale()}else{sfx.bad();const fb=m.querySelector("#fb");fb.className="feedback bad";fb.textContent=`${n} of 3 answers correct. The order is still locked. Check the others and try again.`}};
   },
 };
 
 /* ================= HINTS ================= */
-const HINTS=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob("eyJwMSI6IFsiTG9vayBhdCB0aGUgbWlkZGxlIGRlc2sgaW4gdGhlIG9wZW4gc3BhY2UuIFNvbWVvbmUgbGVmdCBhIG5vdGUuIiwgIkdvIHRvIFJlY2VwdGlvbiBhbmQgY2xpY2sgdGhlIGJhdWJsZXMgb24gdGhlIHRyZWUuIDQgb2YgdGhlbSBoYXZlIGRpZ2l0cywgYW5kIGVhY2ggc2F5cyB3aGljaCBwb3NpdGlvbiBpdCBpcy4iLCAiVGhlIFBJTiBpcyBhbiBpbXBvcnRhbnQgZGF0ZTogMjQuMTIg4oaSIDI0MTIuIl0sICJwMiI6IFsiVGhlIGVtYWlsIGdpdmVzIHlvdSAzIGNyaXRlcmlhLiBUaGUgb3RoZXIgMiBhcmUgb24gYSBkZWxpdmVyeSBub3RlIGxvc3QgaW4gdGhlIGF0cml1bSAob24gdGhlIGZsb29yIGJ5IHRoZSBnYXRlcykuIiwgIkNyaXRlcmlhOiBVSyBzdXBwbGllciwgb3ZlciDigqw0MCwwMDAsIEJsb2NrZWQsIGNhdGVnb3J5IFBhY2thZ2luZywgZGVsaXZlcnkgMjQgRGVjIDIwMjYuIE9ubHkgb25lIG9yZGVyIG1hdGNoZXMgdGhlbSBhbGwuIiwgIkFuc3dlcjogNDUwMDAxODExMi4iXSwgInAzIjogWyJDb21wYXJlIHRoZSBxdWFudGl0eSBjb2x1bW5zIGxpbmUgYnkgbGluZTogb3JkZXJlZCwgcmVjZWl2ZWQsIGludm9pY2VkLiIsICJMb29rIGF0IGxpbmUgNDA6IDQsNTAwIHdlcmUgcmVjZWl2ZWQgYnV0IDUsMDAwIHdlcmUgaW52b2ljZWQuIiwgIlNlbGVjdCBsaW5lIDQwIGFuZCB0aGUgY2F1c2Ug4oCcSW52b2ljZWQgbW9yZSB0aGFuIHdhcyByZWNlaXZlZOKAnS4iXSwgInA0IjogWyJUaGUg4oKsNDgsNzUwIHZhbHVlIGZhbGxzIGludG8gZXhhY3RseSBvbmUgYmFuZCBvZiB0aGUgbWF0cml4LiIsICJUaGUg4oCcUHJldmVudCBUYWlsZ2F0aW5n4oCdIHBvc3RlciBieSB0aGUgZmxvb3IgMyBkb29yIGhhcyBhIGhhbmR3cml0dGVuIHJ1bGUgYWJvdXQgbmV3IHN1cHBsaWVycy4iLCAiTWljaGFlbCAoUHJvY3VyZW1lbnQgTWFuYWdlcikgKyBJc2FiZWwgKENvbXBsaWFuY2UpLiJdLCAicDUiOiBbIkpvaW4gdGhlIGZyYWdtZW50cyBpbiB0aGUgb3JkZXIgeW91IGZvdW5kIHRoZW0uIiwgIlRoZSBjb2RlIGlzIEpJTkdMRUJFTExTLiJdfQ=="),c=>c.charCodeAt(0))));
+const HINTS=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob("eyJwMSI6IFsiTG9vayBhdCB0aGUgbWlkZGxlIGRlc2sgaW4gdGhlIG9wZW4gc3BhY2UuIFNvbWVvbmUgbGVmdCBhIG5vdGUuIiwgIkdvIHRvIFJlY2VwdGlvbiBhbmQgY2xpY2sgdGhlIGJhdWJsZXMgb24gdGhlIHRyZWUuIDQgb2YgdGhlbSBoYXZlIGRpZ2l0cywgYW5kIGVhY2ggc2F5cyB3aGljaCBwb3NpdGlvbiBpdCBpcy4iLCAiVGhlIFBJTiBpcyBhbiBpbXBvcnRhbnQgZGF0ZTogMjQuMTIg4oaSIDI0MTIuIl0sICJwMiI6IFsiVGhlIGVtYWlsIGdpdmVzIHlvdSAzIGNyaXRlcmlhLiBUaGUgb3RoZXIgMiBhcmUgb24gYSBkZWxpdmVyeSBub3RlIGxvc3QgaW4gdGhlIGF0cml1bSAob24gdGhlIGZsb29yIGJ5IHRoZSBnYXRlcykuIiwgIkNyaXRlcmlhOiBVSyBzdXBwbGllciwgb3ZlciDigqw0MCwwMDAsIEJsb2NrZWQsIGNhdGVnb3J5IFBhY2thZ2luZywgZGVsaXZlcnkgMjQgRGVjIDIwMjYuIE9ubHkgb25lIG9yZGVyIG1hdGNoZXMgdGhlbSBhbGwuIiwgIkFuc3dlcjogNDUwMDAxODExMi4iXSwgInAzIjogWyJDb21wYXJlIHRoZSBxdWFudGl0eSBjb2x1bW5zIGxpbmUgYnkgbGluZTogb3JkZXJlZCwgcmVjZWl2ZWQsIGludm9pY2VkLiIsICJMb29rIGF0IGxpbmUgNDA6IDQsNTAwIHdlcmUgcmVjZWl2ZWQgYnV0IDUsMDAwIHdlcmUgaW52b2ljZWQuIiwgIlNlbGVjdCBsaW5lIDQwIGFuZCB0aGUgY2F1c2Ug4oCcSW52b2ljZWQgbW9yZSB0aGFuIHdhcyByZWNlaXZlZOKAnS4iXSwgInA0IjogWyJUaGUg4oKsNDgsNzUwIHZhbHVlIGZhbGxzIGludG8gZXhhY3RseSBvbmUgYmFuZCBvZiB0aGUgbWF0cml4LiIsICJUaGUg4oCcUHJldmVudCBUYWlsZ2F0aW5n4oCdIHBvc3RlciBieSB0aGUgZmxvb3IgMyBkb29yIGhhcyBhIGhhbmR3cml0dGVuIHJ1bGUgYWJvdXQgbmV3IHN1cHBsaWVycy4iLCAiTWljaGFlbCAoUHJvY3VyZW1lbnQgTWFuYWdlcikgKyBJc2FiZWwgKENvbXBsaWFuY2UpLiJdLCAicDUiOiBbIkNvZGU6IGpvaW4gdGhlIGZyYWdtZW50cyBpbiB0aGUgb3JkZXIgeW91IGZvdW5kIHRoZW0gKFRhc2sgMiwgMywgNCkuIERvY2s6IGNsaWNrIHRoZSByZWNlcHRpb24gZGVzayBkb3duc3RhaXJzLiIsICJEb2NrOiB0aGUgZGVsaXZlcnkgbG9nIGhhcyA1IFBPcyB0aGF0IGxvb2sgYWxpa2UuIE9ubHkgNDUwMDAxODExMiBpcyB5b3Vycy4gQ3JlZGl0IG5vdGU6IDUwMCBleHRyYSBwcm90ZWN0b3JzIMOXIOKCrDQuIiwgIkFuc3dlcnM6IEpJTkdMRUJFTExTIMK3IGRvY2sgNyDCtyDigqwyLDAwMC4iXX0="),c=>c.charCodeAt(0))));
 
 $("#pcHint").onclick=()=>$("#hintBtn").click();
 $("#hintBtn").onclick=()=>{const k=firstOpen();const list=HINTS[k];const i=S.hintIdx[k]||0;
@@ -1077,7 +1086,7 @@ go=function(room){const changed=S.room!==room;_go(room);
   if(changed&&!REDUCED){CAM.z=1.08;CAM.tz=1;CAM.x=CAM.tx=.5;CAM.y=CAM.ty=.5;CAM.vx=CAM.vy=0;zoomed=false;const c=camGeom();if(c)c.cam.style.transformOrigin="50% 50%"}}; /* photo crossfade + slow cinematic push-in */
 $$("#nav button").forEach(b=>b.onclick=()=>go(b.dataset.go));
 // 5) backpack: things you pick up stay with you
-const ITEMS={aviz:{ico:"🧾",name:"Torn delivery note",act:"aviz"},note:{ico:"📝",name:"M.'s note",act:"officeDesk"},poster:{ico:"📄",name:"Compliance P.S.",act:"poster"}};
+const ITEMS={log:{ico:"📋",name:"Delivery log",act:"desk"},aviz:{ico:"🧾",name:"Torn delivery note",act:"aviz"},note:{ico:"📝",name:"M.'s note",act:"officeDesk"},poster:{ico:"📄",name:"Compliance P.S.",act:"poster"}};
 function bagRender(){S.inv=S.inv||[];const n=S.inv.length;$("#bagN").hidden=!n;$("#bagN").textContent=n;
   const pp=$("#r-atrium .prop-paper");if(pp)pp.style.display=S.inv.includes("aviz")?"none":""; const pi=$("#r-office .prop-postit");if(pi)pi.style.display=S.inv.includes("note")?"none":""}
 function pickUp(k,fromEl){S.inv=S.inv||[];if(S.inv.includes(k))return;S.inv.push(k);save();sfx.ok();
@@ -1099,14 +1108,14 @@ const GOALS={
   p2:["Task 2 of 5 · Find the lost order","Open “Inbox & Orders”. Find the one order that matches all 5 clues: 3 in Santa's email + 2 on a delivery note dropped in the Atrium."],
   p3:["Task 3 of 5 · Fix the invoice","Open “3-way match”. Click the line where the quantities don't match, then pick the reason."],
   p4:["Task 4 of 5 · Get the approvals","Open “Approvals”. Choose who must approve: the approval matrix + the rule on the poster in the GXO lobby (floor 3)."],
-  p5:["Task 5 of 5 · Release the order","Open “Release order” and type the 3 code fragments together, in the order you found them."],
+  p5:["Task 5 of 5 · Release the order","Open “Release order” and answer the 3 security questions. One answer is hidden at reception."],
 };
 const STEPS={
   p1:["Click the note on the desk next to this computer (in the Procurement room).","Go to <b>Reception</b> and click the baubles on the Christmas tree. 4 of them have a digit.","Type the 4 digits here in the right order."],
   p2:["Read Santa's email below: it gives <b>3 clues</b>.","Go to the <b>Atrium</b> and pick up the delivery note on the floor by the gates: it gives <b>2 more clues</b>.","Find the only order that matches all 5 and type its number."],
   p3:["Compare the 3 quantity columns on every line: ordered, received, invoiced.","Click the line that doesn't match.","Pick the reason and press <b>Submit fix</b>."],
   p4:["Look at the order value and find its band in the approval matrix.","Go to the <b>GXO lobby</b> (floor 3) and read the poster by the door: there's an extra rule.","Select exactly the people who must approve and press <b>Send for approval</b>."],
-  p5:["Take the 3 fragments: <b>JIN</b> · <b>GLE</b> · <b>BELLS</b>.","Type them together, in that order, with no spaces.","Press <b>Release the order</b>."],
+  p5:["<b>Code:</b> put the 3 fragments together, in the order you found them, no spaces.","<b>Dock:</b> go to Reception, click the desk and find PO 4500018112 in the delivery log. Careful, the numbers look alike!","<b>Credit note:</b> remember Task 3. How many protectors were invoiced but not received? Multiply by the unit price.","Fill in all 3 and press <b>Release the order</b>."],
 };
 function updateGoal(){const g=$("#goal");if(S.phase!=="game"){g.classList.add("hidden");return}const k=firstOpen();const [t,d]=GOALS[k];g.innerHTML=`<b>${t}</b><span class="gd">${d}</span>`;g.classList.remove("hidden")}
 const _renderFrags=renderFrags;renderFrags=function(){_renderFrags();updateGoal()};
