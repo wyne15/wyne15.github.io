@@ -619,7 +619,7 @@ body.fin #snow{z-index:106}
     <li><i>💻</i><div><b>Megan's computer</b> in Procurement is where you type every answer. Each app has a “What to do” box.</div></li>
     <li><i>🎒</i><div><b>Backpack.</b> Notes and papers you pick up go here, so you can read them again any time.</div></li>
     <li><i>🧩</i><div><b>Collect 3 code pieces</b> (shown at the top). Together they make the final code that releases the order.</div></li>
-    <li><i>💡</i><div><b>Stuck?</b> Press Hint. Each hint costs <b>1 minute</b> of your time, so talk as a team first.</div></li>
+    <li><i>💡</i><div><b>Stuck?</b> Press Hint. Each hint costs <b>2 minutes</b> of your time, so talk as a team first.</div></li>
   </ul>
   <div class="gfoot"><small>Tip: one person controls the screen, everyone else reads and spots clues. Press ❓ at the top to open this guide again.</small>
   <button class="btn gold" id="guideGo">Got it, start the timer ▸</button></div>
@@ -632,7 +632,7 @@ body.fin #snow{z-index:106}
     <div class="frag" id="f1">?</div><div class="frag" id="f2">?</div><div class="frag" id="f3">?</div>
   </div>
   <div class="timer" id="timer" role="timer">60:00</div>
-  <button class="hud-btn" id="hintBtn" title="Each hint costs 1 minute">💡 Hint</button>
+  <button class="hud-btn" id="hintBtn" title="Each hint costs 2 minutes">💡 Hint</button>
   <button class="hud-btn" id="bagBtn" title="Backpack: things you picked up" aria-label="Backpack">🎒<b id="bagN" hidden>0</b></button>
   <button class="hud-btn" id="helpBtn" title="How to play" aria-label="How to play">❓</button>
   <button class="hud-btn" id="showHot" title="Show clickable areas">👁</button>
@@ -709,7 +709,7 @@ body.fin #snow{z-index:106}
 "use strict";
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const hx=t=>{let h=0x811c9dc5;for(const b of new TextEncoder().encode(t)){h^=b;h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,"0")};
-const KEY="gxo-escape-en-v2", TOTAL=20*60, HINT_COST=60;
+const KEY="gxo-escape-en-v2", TOTAL=20*60, HINT_COST=120;
 const norm=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase().replace(/[^A-Z0-9]/g,"");
 
 /* ================= STATE ================= */
@@ -1031,8 +1031,8 @@ const HINTS=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob("eyJwMSI6IF
 $("#pcHint").onclick=()=>$("#hintBtn").click();
 $("#hintBtn").onclick=()=>{const k=firstOpen();const list=HINTS[k];const i=S.hintIdx[k]||0;
   if(i>=list.length){toast("You've used every hint for this step: <br>"+list[list.length-1],6000);return}
-  modal(`<h2>💡 Hint</h2><p>Each hint costs <b>1 minute</b> of your remaining time. Show hint ${i+1} of ${list.length}?</p><div class="answer"><button class="btn gold" id="yesHint">Yes, show me</button><button class="btn ghost" data-close>Not yet</button></div>`);
-  $("#yesHint").onclick=()=>{S.hintIdx[k]=i+1;S.hints++;S.remaining=Math.max(0,S.remaining-HINT_COST);save();renderTimer();$("#modalBody").innerHTML=`<h2>💡 Hint ${i+1}</h2><p style="font-size:18px">${list[i]}</p><div class="answer"><button class="btn" data-close>Got it</button></div>`}};
+  modal(`<h2>💡 Hint</h2><p>Each hint costs <b>2 minutes</b> of your remaining time. Show hint ${i+1} of ${list.length}?</p><div class="answer"><button class="btn gold" id="yesHint">Yes, show me</button><button class="btn ghost" data-close>Not yet</button></div>`);
+  $("#yesHint").onclick=()=>{S.hintIdx[k]=i+1;S.hints++;S.remaining=Math.max(0,S.remaining-HINT_COST);save();renderTimer();const tm=$("#timer");tm.animate([{color:"#ff5a4f",transform:"scale(1.25)"},{color:"",transform:"scale(1)"}],{duration:1200,easing:"ease-out"});setTimeout(()=>toast("⏱ Hint used: <b>−2 minutes</b>",2500),300);$("#modalBody").innerHTML=`<h2>💡 Hint ${i+1}</h2><p style="font-size:18px">${list[i]}</p><div class="answer"><button class="btn" data-close>Got it</button></div>`}};
 
 /* ================= TIME UP & FINALE ================= */
 function timeUp(){if(S.phase!=="game")return;clearInterval(tick);S.phase="timeup";save();
